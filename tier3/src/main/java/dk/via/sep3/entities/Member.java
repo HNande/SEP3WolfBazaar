@@ -9,7 +9,7 @@ public class Member {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "member_id")
+    @Column(name = "\"memberId\"")
     private int memberId;
 
     @Column(name = "first_name", nullable = false, length = 50)

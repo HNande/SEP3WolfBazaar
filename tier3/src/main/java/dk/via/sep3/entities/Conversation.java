@@ -8,24 +8,24 @@ import java.util.List;
 @Entity
 @Table(name = "conversation", uniqueConstraints = @UniqueConstraint(
         name = "uk_conversation_listing_sender",
-        columnNames = {"item_listing_id", "sender_member_id"}))
+        columnNames = {"\"itemListingId\"", "\"senderMemberId\""}))
 public class Conversation {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "conversation_id")
-    private int id;
+    @Column(name = "\"conversationId\"")
+    private int conversationId;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "owner_member_id", nullable = false)
+    @JoinColumn(name = "\"ownerMemberId\"", nullable = false)
     private Member owner;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "sender_member_id", nullable = false)
+    @JoinColumn(name = "\"senderMemberId\"", nullable = false)
     private Member sender;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "item_listing_id", nullable = false)
+    @JoinColumn(name = "\"itemListingId\"", nullable = false)
     private ItemListing itemListing;
 
     @OneToMany(mappedBy = "conversation", cascade = CascadeType.ALL, orphanRemoval = true)
@@ -46,8 +46,8 @@ public class Conversation {
         message.setConversation(this);
     }
 
-    public int getId() { return id; }
-    public void setId(int id) { this.id = id; }
+    public int getConversationId() { return conversationId; }
+    public void setConversationId(int conversationId) { this.conversationId = conversationId; }
     public Member getOwner() { return owner; }
     public void setOwner(Member owner) { this.owner = owner; }
     public Member getSender() { return sender; }

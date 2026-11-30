@@ -19,7 +19,7 @@ class ConversationEntityTest {
 
     @Test
     void conversationIdIsGeneratedByTheDatabase() throws NoSuchFieldException {
-        Field id = Conversation.class.getDeclaredField("id");
+        Field id = Conversation.class.getDeclaredField("conversationId");
 
         assertNotNull(id.getAnnotation(Id.class));
         assertEquals(GenerationType.IDENTITY, id.getAnnotation(GeneratedValue.class).strategy());
@@ -31,7 +31,7 @@ class ConversationEntityTest {
 
         assertTrue(Arrays.stream(table.uniqueConstraints())
                 .anyMatch(constraint -> Set.of(constraint.columnNames())
-                        .equals(Set.of("item_listing_id", "sender_member_id"))));
+                        .equals(Set.of("\"itemListingId\"", "\"senderMemberId\""))));
     }
 
     @Test

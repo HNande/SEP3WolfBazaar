@@ -11,15 +11,15 @@ public class ConversationMessage {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "message_id")
+    @Column(name = "\"messageId\"")
     private int messageId;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "conversation_id", nullable = false)
+    @JoinColumn(name = "\"conversationId\"", nullable = false)
     private Conversation conversation;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "sender_member_id", nullable = false)
+    @JoinColumn(name = "\"senderMemberId\"", nullable = false)
     private Member sender;
 
     @Column(name = "content", nullable = false, length = 2000)

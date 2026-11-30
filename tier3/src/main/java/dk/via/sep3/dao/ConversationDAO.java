@@ -72,7 +72,7 @@ public class ConversationDAO {
     public List<ConversationSummaryDataDTO> getConversationSummaryList(int memberId) {
         return conversationRepository.findSummariesForMember(memberId).stream()
                 .map(conversation -> new ConversationSummaryDataDTO(
-                        conversation.getId(),
+                        conversation.getConversationId(),
                         conversation.getOwner().getMemberId(),
                         conversation.getItemListing().getItemName()))
                 .toList();
@@ -100,13 +100,13 @@ public class ConversationDAO {
         List<MessageDataDTO> messages = conversation.getMessages().stream()
                 .map(ConversationDAO::toDataDTO)
                 .toList();
-        return new ConversationDataDTO(conversation.getId(), messages);
+        return new ConversationDataDTO(conversation.getConversationId(), messages);
     }
 
     private static MessageDataDTO toDataDTO(ConversationMessage message) {
         return new MessageDataDTO(
                 message.getMessageId(),
-                message.getConversation().getId(),
+                message.getConversation().getConversationId(),
                 message.getSender().getMemberId(),
                 message.getContent(),
                 message.getCreatedAt());
