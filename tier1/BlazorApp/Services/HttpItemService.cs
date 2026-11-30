@@ -22,7 +22,10 @@ public class HttpItemService : IItemService
     public async Task CreateItemAsync(ItemDto itemDto, IEnumerable<IBrowserFile> files)
     {
         itemDto.ImageList = await BuildImageListAsync(files);
-
+        
+        if (itemDto.Categories.Count == 0)
+            throw new ArgumentException("At least one category must be selected.");
+        
         var response = await _http.PostAsJsonAsync("api/item", itemDto);
         if (!response.IsSuccessStatusCode)
             throw new Exception(await ReadErrorAsync(response));

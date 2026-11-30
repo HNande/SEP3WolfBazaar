@@ -1,10 +1,11 @@
 package dk.via.sep3.client;
 
 import com.google.protobuf.Empty;
-import dk.via.sep3.generated.*;
+import dk.via.sep3.dto.ItemListingJsonDTO;
+import dk.via.sep3.dto.ItemSearchCriteriaDTO;
 import dk.via.sep3.exception.InvalidRequestException;
 import dk.via.sep3.exception.UpstreamException;
-import dk.via.sep3.dto.ItemListingJsonDTO;
+import dk.via.sep3.generated.*;
 import io.grpc.Status;
 import io.grpc.StatusRuntimeException;
 import org.junit.jupiter.api.BeforeEach;
@@ -12,11 +13,12 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
-import dk.via.sep3.dto.ItemSearchCriteriaDTO;
 import java.util.Collections;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.*;
 
 class ItemListingGrpcClientTest {
@@ -30,7 +32,6 @@ class ItemListingGrpcClientTest {
         client = new ItemListingGrpcClient(stub);
     }
 
-
     @Nested
     @DisplayName("addItem")
     class AddItemTests {
@@ -41,13 +42,13 @@ class ItemListingGrpcClientTest {
         void setUp() {
             validDto = new ItemListingJsonDTO(
                     "Laptop", "A used laptop", 500, Collections.emptyList(), Collections.emptyList(), 1);
+            when(stub.withDeadlineAfter(anyLong(), any()))
+                    .thenReturn(stub);
         }
 
         @Test
         @DisplayName("adds item with no images")
         void zero_noImages_succeeds() {
-            when(stub.withDeadlineAfter(anyLong(), any()))
-                    .thenReturn(stub);
             when(stub.addItemListing(any(AddItemListingRequest.class)))
                     .thenReturn(Empty.getDefaultInstance());
 
@@ -59,8 +60,6 @@ class ItemListingGrpcClientTest {
         @Test
         @DisplayName("adds a single valid item")
         void one_validItem_returnsTrue() {
-            when(stub.withDeadlineAfter(anyLong(), any()))
-                    .thenReturn(stub);
             when(stub.addItemListing(any(AddItemListingRequest.class)))
                     .thenReturn(Empty.getDefaultInstance());
 
@@ -72,8 +71,6 @@ class ItemListingGrpcClientTest {
         @Test
         @DisplayName("adds multiple items sequentially")
         void many_sequentialAdds_allSucceed() {
-            when(stub.withDeadlineAfter(anyLong(), any()))
-                    .thenReturn(stub);
             when(stub.addItemListing(any(AddItemListingRequest.class)))
                     .thenReturn(Empty.getDefaultInstance());
 
@@ -93,30 +90,29 @@ class ItemListingGrpcClientTest {
         }
 
         @Test
-        @DisplayName("returns false on INVALID_ARGUMENT")
-        void exceptional_invalidArgument_returnsFalse() {
-            when(stub.withDeadlineAfter(anyLong(), any()))
-                    .thenReturn(stub);
+        @DisplayName("throws InvalidRequestException on INVALID_ARGUMENT")
+        void exceptional_invalidArgument_throwsInvalidRequestException() {
             when(stub.addItemListing(any(AddItemListingRequest.class)))
                     .thenThrow(new StatusRuntimeException(
                             Status.INVALID_ARGUMENT.withDescription("Price must be positive")));
 
-            boolean result = client.addItem(validDto);
-
-            assertFalse(result);
+            InvalidRequestException ex = assertThrows(
+                    InvalidRequestException.class,
+                    () -> client.addItem(validDto)
+            );
+            assertEquals("Price must be positive", ex.getMessage());
         }
 
         @Test
-        @DisplayName("returns false on INTERNAL error")
-        void exceptional_internalError_returnsFalse() {
-            when(stub.withDeadlineAfter(anyLong(), any()))
-                    .thenReturn(stub);
+        @DisplayName("throws UpstreamException on INTERNAL error")
+        void exceptional_internalError_throwsUpstreamException() {
             when(stub.addItemListing(any(AddItemListingRequest.class)))
                     .thenThrow(new StatusRuntimeException(Status.INTERNAL));
 
-            boolean result = client.addItem(validDto);
-
-            assertFalse(result);
+            assertThrows(
+                    UpstreamException.class,
+                    () -> client.addItem(validDto)
+            );
         }
     }
 
@@ -414,7 +410,6 @@ class ItemListingGrpcClientTest {
             );
         }
     }
-
 
     @Nested
     @DisplayName("getThumbnails")
