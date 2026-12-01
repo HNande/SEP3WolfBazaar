@@ -4,9 +4,10 @@ namespace BlazorApp.Services;
 
 public class LocalChatService : IChatService
 {
-    // Stored instead of the real user id for seeded "own" messages; replaced on read,
-    // so every logged in user sees the mock chats from their own side
     private const int MockSelf = -1;
+
+    private const int MockBuyer = -2;
+    private const string MockBuyerName = "Test Buyer";
 
     private const int ItemPageSize = 10;
 
@@ -18,7 +19,6 @@ public class LocalChatService : IChatService
     private int _nextMessageId = 1;
     private bool _seeded;
 
-    // Only the chats created at seeding get a mock message history; chats started by users are empty
     private readonly HashSet<int> _mockConversations = new();
 
     public LocalChatService(IItemService itemService, IUserService userService)
@@ -27,9 +27,6 @@ public class LocalChatService : IChatService
         _userService = userService;
     }
 
-    // Keeps the chats in line with the real items of LocalItemService:
-    //  - the first call creates one mock chat per existing item, with the item's real owner;
-    //  - later calls drop chats whose item was deleted and refresh renamed items / changed owners.
     private async Task SyncWithItemsAsync()
     {
         var items = await LoadAllItemsAsync();
@@ -41,13 +38,10 @@ public class LocalChatService : IChatService
             {
                 foreach (var item in items)
                 {
-                    _mockConversations.Add(_conversations.Count + 1);
-                    _conversations.Add(new ConversationSummaryDto(
-                        Id: _conversations.Count + 1,
-                        ItemId: item.Id,
-                        ItemName: item.Name,
-                        OwnerId: item.OwnerId,
-                        OwnerName: ownerNames[item.OwnerId]));
+                    AddMockConversation(item, ownerNames[item.OwnerId], MockSelf, string.Empty);
+
+                    // Chat where the owner is the seller and somebody else wants to buy
+                    AddMockConversation(item, ownerNames[item.OwnerId], MockBuyer, MockBuyerName);
                 }
 
                 _seeded = true;
@@ -84,6 +78,20 @@ public class LocalChatService : IChatService
         }
     }
 
+    private void AddMockConversation(ItemSummaryDto item, string ownerName, int buyerId, string buyerName)
+    {
+        var id = _conversations.Count + 1;
+        _mockConversations.Add(id);
+        _conversations.Add(new ConversationSummaryDto(
+            Id: id,
+            ItemId: item.Id,
+            ItemName: item.Name,
+            OwnerId: item.OwnerId,
+            OwnerName: ownerName,
+            BuyerId: buyerId,
+            BuyerName: buyerName));
+    }
+
     private async Task<List<ItemSummaryDto>> LoadAllItemsAsync()
     {
         var all = new List<ItemSummaryDto>();
@@ -116,21 +124,33 @@ public class LocalChatService : IChatService
                 Console.WriteLine($"Could not load owner {ownerId}: {ex.Message}");
             }
 
-            // Same fallback as on the item page
             names[ownerId] = string.IsNullOrWhiteSpace(name) ? $"User #{ownerId}" : name;
         }
 
         return names;
     }
 
-    public async Task<IEnumerable<ConversationSummaryDto>> GetConversationsAsync()
+    public async Task<IEnumerable<ConversationSummaryDto>> GetConversationsAsync(int currentUserId)
     {
         await SyncWithItemsAsync();
 
         lock (_lock)
         {
-            return _conversations.ToList();
+            return _conversations
+                .Where(c => IsVisibleTo(c, currentUserId))
+                .Select(c => c.BuyerId == MockSelf ? c with { BuyerId = currentUserId } : c)
+                .ToList();
         }
+    }
+
+    private static bool IsVisibleTo(ConversationSummaryDto conversation, int userId)
+    {
+        if (conversation.OwnerId == userId)
+        {
+            return conversation.BuyerId != MockSelf;
+        }
+
+        return conversation.BuyerId == userId || conversation.BuyerId == MockSelf;
     }
 
     public Task<IEnumerable<MessageDto>> GetMessagesAsync(int conversationId, int currentUserId)
@@ -188,26 +208,26 @@ public class LocalChatService : IChatService
     {
         var now = DateTime.UtcNow;
         var owner = conversation.OwnerId;
+        var buyer = conversation.BuyerId;
 
         var list = new List<MessageDto>
         {
-            Msg(conversation.Id, MockSelf, $"Hi! Is \"{conversation.ItemName}\" still available?", now.AddDays(-2)),
+            Msg(conversation.Id, buyer, $"Hi! Is \"{conversation.ItemName}\" still available?", now.AddDays(-2)),
             Msg(conversation.Id, owner, "Hi! Yes, it is.", now.AddDays(-2).AddMinutes(4)),
-            Msg(conversation.Id, MockSelf, "Great. Could you go a bit lower on the price?", now.AddDays(-2).AddMinutes(9)),
+            Msg(conversation.Id, buyer, "Great. Could you go a bit lower on the price?", now.AddDays(-2).AddMinutes(9)),
             Msg(conversation.Id, owner, "Maybe, it depends on when you can pick it up.", now.AddDays(-1)),
-            Msg(conversation.Id, MockSelf,
+            Msg(conversation.Id, buyer,
                 "I can come by on Saturday afternoon. I work until late on weekdays, so the weekend is the only " +
                 "option for me, and I would pay in cash right away if we agree on the price.",
                 now.AddDays(-1).AddMinutes(12)),
             Msg(conversation.Id, owner, "Saturday works for me.", now.AddHours(-3))
         };
 
-        // One conversation with a long history, to check scrolling
         if (conversation.Id == 1)
         {
             for (var i = 0; i < 30; i++)
             {
-                list.Insert(0, Msg(conversation.Id, i % 2 == 0 ? owner : MockSelf,
+                list.Insert(0, Msg(conversation.Id, i % 2 == 0 ? owner : buyer,
                     $"Earlier message #{30 - i}", now.AddDays(-10).AddMinutes(-i * 5)));
             }
         }
@@ -218,17 +238,20 @@ public class LocalChatService : IChatService
     private MessageDto Msg(int conversationId, int senderId, string content, DateTime createdAt)
         => new(_nextMessageId++, conversationId, senderId, content, createdAt);
     
-    public async Task<ConversationSummaryDto> GetOrCreateConversationAsync(int itemId, string itemName, int ownerId, string ownerName)
+    public async Task<ConversationSummaryDto> GetOrCreateConversationAsync(
+        int itemId, string itemName, int ownerId, string ownerName, int buyerId, string buyerName)
     {
-        // Seed first, otherwise the first seeding would add a second chat for this item
         await SyncWithItemsAsync();
 
         lock (_lock)
         {
-            var existing = _conversations.FirstOrDefault(c => c.ItemId == itemId && c.OwnerId == ownerId);
+            var existing = _conversations.FirstOrDefault(c =>
+                c.ItemId == itemId
+                && c.OwnerId == ownerId
+                && (c.BuyerId == buyerId || c.BuyerId == MockSelf));
             if (existing is not null)
             {
-                return existing;
+                return existing.BuyerId == MockSelf ? existing with { BuyerId = buyerId } : existing;
             }
 
             var nextId = _conversations.Count == 0 ? 1 : _conversations.Max(c => c.Id) + 1;
@@ -237,7 +260,9 @@ public class LocalChatService : IChatService
                 ItemId: itemId,
                 ItemName: itemName,
                 OwnerId: ownerId,
-                OwnerName: string.IsNullOrWhiteSpace(ownerName) ? $"User #{ownerId}" : ownerName);
+                OwnerName: string.IsNullOrWhiteSpace(ownerName) ? $"User #{ownerId}" : ownerName,
+                BuyerId: buyerId,
+                BuyerName: string.IsNullOrWhiteSpace(buyerName) ? $"User #{buyerId}" : buyerName);
 
             _conversations.Add(created);
             return created;

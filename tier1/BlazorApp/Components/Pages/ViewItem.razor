@@ -127,6 +127,7 @@
     private int loadedItemId;
     private string? sellerName;
     private int? currentUserId;
+    private string? currentUserName;
     private bool isStartingChat;
 
     private string OwnerLabel => sellerName ?? $"User #{item?.OwnerId}";
@@ -223,6 +224,8 @@
         {
             currentUserId = parsedId;
         }
+
+        currentUserName = authState.User.Identity?.Name;
     }
 
     private async Task WriteToAuthorAsync()
@@ -240,7 +243,9 @@
                 itemId: item.Id,
                 itemName: item.Name,
                 ownerId: item.OwnerId,
-                ownerName: OwnerLabel);
+                ownerName: OwnerLabel,
+                buyerId: currentUserId ?? 0,
+                buyerName: currentUserName ?? string.Empty);
 
             Navigation.NavigateTo($"/chats?chatId={conversation.Id}");
         }

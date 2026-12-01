@@ -5,4 +5,6 @@ public record ConversationSummaryDto(
     int ItemId,
     string ItemName,
     int OwnerId,
-    string OwnerName);
+    string OwnerName,
+    int BuyerId,
+    string BuyerName);

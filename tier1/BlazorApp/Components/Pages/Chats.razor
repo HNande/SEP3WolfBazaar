@@ -33,8 +33,9 @@
         {
             @foreach (var conversation in conversations)
             {
+                var isSeller = IsSeller(conversation);
                 <button type="button"
-                        class="chat-card @(conversation.Id == selectedId ? "chat-card-active" : "")"
+                        class="chat-card @(isSeller ? "chat-card-seller" : "") @(conversation.Id == selectedId ? "chat-card-active" : "")"
                         aria-current="@(conversation.Id == selectedId ? "true" : null)"
                         @key="conversation.Id"
                         @onclick="() => SelectConversationAsync(conversation)">
@@ -49,8 +50,13 @@
 
                     <div class="chat-info">
                         <div class="chat-item-name">@conversation.ItemName</div>
-                        <div class="chat-owner-name">@conversation.OwnerName</div>
+                        <div class="chat-owner-name">@CounterpartName(conversation)</div>
                     </div>
+
+                    @if (isSeller)
+                    {
+                        <span class="chat-seller-mark" title="You are the seller" aria-label="You are the seller"></span>
+                    }
                 </button>
             }
         }
@@ -66,7 +72,7 @@
     {
         <section class="chat-pane chat-window">
             <header class="chat-header">
-                <div class="chat-header-owner">@Selected.OwnerName</div>
+                <div class="chat-header-owner">@CounterpartName(Selected)</div>
                 <div class="chat-header-item">@Selected.ItemName</div>
             </header>
 
@@ -92,7 +98,6 @@
                 }
                 else
                 {
-                    @* The list is column-reverse, so the newest message is first in the markup and sits at the bottom *@
                     @foreach (var message in Enumerable.Reverse(messages))
                     {
                         var mine = message.SenderId == currentUserId;
@@ -180,7 +185,6 @@
 @code {
     private const int ThumbnailBatchSize = 10;
 
-    // /chats?chatId=5 opens conversation 5 straight away (used by "Write to the author")
     [SupplyParameterFromQuery(Name = "chatId")]
     public int? ChatId { get; set; }
 
@@ -203,6 +207,12 @@
     private bool isSending;
     private string? sendError;
 
+    private bool IsSeller(ConversationSummaryDto conversation) =>
+        currentUserId is { } id && conversation.OwnerId == id;
+
+    private string CounterpartName(ConversationSummaryDto conversation) =>
+        IsSeller(conversation) ? conversation.BuyerName : conversation.OwnerName;
+
     private ConversationSummaryDto? Selected =>
         selectedId is null ? null : conversations.FirstOrDefault(c => c.Id == selectedId);
 
@@ -220,7 +230,6 @@
 
     protected override async Task OnParametersSetAsync()
     {
-        // Runs after OnInitializedAsync, so the chat list is already loaded here
         if (ChatId is not { } chatId || chatId == handledChatId)
         {
             return;
@@ -231,7 +240,6 @@
         var conversation = conversations.FirstOrDefault(c => c.Id == chatId);
         if (conversation is null && !isLoading)
         {
-            // The chat may have been created after the list was loaded
             await LoadChatsAsync();
             conversation = conversations.FirstOrDefault(c => c.Id == chatId);
         }
@@ -249,11 +257,7 @@
 
         try
         {
-            var loadedConversations = await ChatService.GetConversationsAsync();
-
-            conversations = loadedConversations
-                .Where(c => currentUserId is null || c.OwnerId != currentUserId.Value)
-                .ToList();
+            conversations = (await ChatService.GetConversationsAsync(currentUserId ?? 0)).ToList();
         }
         catch (Exception ex)
         {
@@ -409,7 +413,6 @@
         }
         catch (Exception ex)
         {
-            // The draft stays in the input so the text is not lost
             sendError = $"Could not send the message: {ex.Message}";
             Console.WriteLine($"Error sending message: {ex.Message}");
         }

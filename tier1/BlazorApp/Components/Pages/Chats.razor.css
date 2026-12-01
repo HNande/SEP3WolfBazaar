@@ -1,9 +1,4 @@
-﻿/*
-   The panel fills the whole content area: it cancels the padding of <article class="content">
-   from MainLayout (padding-top 1.1rem, left 2rem, right 1.5rem on desktop) and takes the full
-   height under the top row (4.5rem). If those values change in MainLayout, change them here too.
-*/
-.chats-layout {
+﻿.chats-layout {
     position: relative;
     z-index: 10;
     display: grid;
@@ -17,7 +12,6 @@
     padding: 16px;
 }
 
-/* Scrolls on its own when there are many chats */
 .chat-list {
     display: flex;
     flex-direction: column;
@@ -51,6 +45,36 @@
 .chat-card:focus-visible {
     outline: 2px solid #38bdf8;
     outline-offset: 2px;
+}
+
+.chat-card {
+    position: relative;
+    overflow: hidden;
+}
+
+.chat-card-seller {
+    padding-right: 64px;
+    border: 2px dashed rgba(250, 204, 21, 0.75);
+}
+
+.chat-card-seller:hover,
+.chat-card-seller.chat-card-active {
+    border-color: #facc15;
+}
+
+.chat-seller-mark {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: 46px;
+    border-left: 2px dashed rgba(250, 204, 21, 0.7);
+    background: repeating-linear-gradient(
+            135deg,
+            transparent 0,
+            transparent 6px,
+            #facc15 6px,
+            #facc15 10px);
 }
 
 .chat-card-active {
@@ -92,7 +116,6 @@
     white-space: nowrap;
 }
 
-/* Right part: no chat is opened yet */
 .chat-pane {
     display: flex;
     align-items: center;
@@ -109,12 +132,10 @@
     color: #94a3b8;
 }
 
-/* With an opened chat a third column with the item details appears */
 .chats-layout.has-details {
     grid-template-columns: 340px minmax(0, 1fr) 300px;
 }
 
-/* Opened chat: header, scrolling messages, input */
 .chat-window {
     display: flex;
     flex-direction: column;
@@ -146,7 +167,6 @@
     white-space: nowrap;
 }
 
-/* column-reverse keeps the view at the newest message without any JS */
 .messages {
     flex: 1;
     min-height: 0;
@@ -247,7 +267,6 @@
     cursor: not-allowed;
 }
 
-/* Right column: the item the chat is about */
 .chat-details {
     display: flex;
     flex-direction: column;
@@ -333,7 +352,6 @@
 }
 
 @media (max-width: 640.98px) {
-    /* below this width MainLayout uses px-4 (1.5rem) padding on both sides */
     .chats-layout {
         margin-left: -1.5rem;
     }
