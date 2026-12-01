@@ -71,6 +71,8 @@ message ConversationSummary{
   int32 id = 1;
   int32 ownerId = 2;
   string itemName = 3;
+  int32 itemId = 4;
+  int32 senderId = 5;
 }
 // price 0 = no filtering, 1 = false (Low to High), 2 = true (High to Low)
 // date 0 = no filtering, 1 = false (Recent to Old), 2 = true (Old to Recent)
