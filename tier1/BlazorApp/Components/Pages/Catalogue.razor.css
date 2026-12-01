@@ -2,7 +2,7 @@
     display: flex;
     flex-direction: column;
     gap: 20px;
-    max-width: 1200px;
+    max-width: 1360px;
     margin: 0 auto;
     padding: 20px;
     font-family: system-ui, -apple-system, sans-serif;
@@ -109,11 +109,10 @@
 }
 
 .custom-items-grid {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 20px;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 18px;
     width: 100%;
-    justify-content: flex-start;
 }
 
 .item-card {
@@ -121,9 +120,9 @@
     border: 1px solid rgba(255, 255, 255, 0.08) !important;
     color: #e2e8f0 !important;
     border-radius: 14px;
-    width: 236px !important;
-    min-width: 236px !important;
-    max-width: 236px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: none !important;
 }
 
 .item-title {
@@ -213,17 +212,16 @@
 
 .item-card img.item-image,
 .no-image-placeholder {
-    width: 200px !important;
-    height: 200px !important;
-    min-width: 200px !important;
-    min-height: 200px !important;
+    width: 100% !important;
     max-width: 200px !important;
-    max-height: 200px !important;
+    height: 180px !important;
+    min-width: 0 !important;
+    min-height: 180px !important;
+    max-height: 180px !important;
     object-fit: cover !important;
     border-radius: 10px;
     margin-left: auto !important;
     margin-right: auto !important;
-    display: block !important;
 }
 
 .no-image-placeholder {
@@ -249,6 +247,53 @@
     align-items: center;
     gap: 0.5rem;
     min-height: 2.5rem;
+}
+
+.item-keywords {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 4px;
+    overflow: hidden;
+    margin-bottom: 8px;
+    min-height: 20px;
+}
+
+.item-keyword-tag {
+    font-size: 0.7rem;
+    line-height: 1.2;
+    color: #94a3b8;
+    background-color: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    border-radius: 6px;
+    padding: 2px 6px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.item-keyword-more {
+    font-size: 0.7rem;
+    color: #64748b;
+    white-space: nowrap;
+}
+
+@media (max-width: 1200px) {
+    .custom-items-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 768px) {
+    .custom-items-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 480px) {
+    .custom-items-grid {
+        grid-template-columns: 1fr;
+    }
 }
 
 @media (max-width: 992px) {

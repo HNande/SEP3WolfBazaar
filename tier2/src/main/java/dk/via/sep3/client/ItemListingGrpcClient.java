@@ -23,8 +23,6 @@ public class ItemListingGrpcClient  {
     private static final Logger LOG = LoggerFactory.getLogger(ItemListingGrpcClient.class);
     private static final int TIMEOUT_SECONDS = 10;
     private static final int THUMBNAIL_TIMEOUT_SECONDS = 30;
-    private static final int DEFAULT_PAGE_SIZE = 50;
-    private static final int SUMMARY_PAGE_SIZE = 200;
 
     private final ItemListingServiceGrpc.ItemListingServiceBlockingStub stub;
 
@@ -37,8 +35,7 @@ public class ItemListingGrpcClient  {
             stub.withDeadlineAfter(TIMEOUT_SECONDS, TimeUnit.SECONDS).addItemListing(ItemListingMapper.toRequest(dto));
             return true;
         } catch (StatusRuntimeException e) {
-            translate(e, "add item");
-            return false;
+            throw translate(e, "add item");
         }
     }
 

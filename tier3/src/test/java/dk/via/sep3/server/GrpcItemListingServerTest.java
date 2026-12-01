@@ -78,7 +78,7 @@ class GrpcItemListingServerTest {
     @Test
     void catalogueSearchNormalizesTitleMapsCategoriesAndCreatesSortPage() {
         when(service.searchItemSummaries("coat", List.of("GARDENING", "OUTDOOR_GOODS"),
-                PageRequest.of(1, 50, Sort.by(Sort.Order.desc("price"), Sort.Order.asc("listDate"),
+                PageRequest.of(1, 10, Sort.by(Sort.Order.desc("price"), Sort.Order.asc("listDate"),
                         Sort.Order.asc("itemId")))))
                 .thenReturn(Optional.of(List.of(new ItemSummaryDataDTO(
                         7, "Coat", "Warm", 20, LocalDate.of(2025, 1, 2), 3))));
@@ -97,7 +97,7 @@ class GrpcItemListingServerTest {
         assertEquals(2, observer.values().get(0).getItems(0).getDate().getDay());
         assertTrue(observer.completed());
         verify(service).searchItemSummaries("coat", List.of("GARDENING", "OUTDOOR_GOODS"),
-                PageRequest.of(1, 50, Sort.by(Sort.Order.desc("price"), Sort.Order.asc("listDate"),
+                PageRequest.of(1, 10, Sort.by(Sort.Order.desc("price"), Sort.Order.asc("listDate"),
                         Sort.Order.asc("itemId"))));
     }
 
@@ -110,7 +110,7 @@ class GrpcItemListingServerTest {
         assertEquals(Status.Code.INVALID_ARGUMENT, Status.fromThrowable(invalid.error()).getCode());
         verifyNoInteractions(service);
 
-        when(service.searchItemSummaries("", List.of(), PageRequest.of(0, 50,
+        when(service.searchItemSummaries("", List.of(), PageRequest.of(0, 10,
                 Sort.by(Sort.Order.asc("itemId"))))).thenReturn(Optional.empty());
         RecordingStreamObserver<dk.via.sep3.generated.ListItemSummariesResponse> notConfigured =
                 new RecordingStreamObserver<>();

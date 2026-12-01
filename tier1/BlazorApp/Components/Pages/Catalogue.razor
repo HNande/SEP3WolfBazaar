@@ -506,10 +506,17 @@
     
     private static string FormatCategoryName(Category category) => category switch
     {
-        Category.CategoryHouseholdGoods => "Household goods",
-        Category.CategoryPrivateServices => "Private services",
-        Category.CategoryPetSupplies => "Pet supplies",
-        Category.CategoryOutdoorGoods => "Outdoor goods",
-        _ => category.ToString().Replace("Category", "")
+        Category.CategoryClothing => "Clothing",
+        Category.CategoryFootwear => "Footwear",
+        Category.CategoryElectronics => "Electronics",
+        Category.CategoryMakeup => "Makeup",
+        Category.CategoryJewelry => "Jewelry",
+        Category.CategoryHouseholdGoods => "Household Goods",
+        Category.CategoryPrivateServices => "Category Private Services",
+        Category.CategoryCuriosities => "Curiosities",
+        Category.CategoryPetSupplies => "Pet Supplies",
+        Category.CategoryGardening => "Gardening",
+        Category.CategoryOutdoorGoods => "Outdoor Goods",
+        _ => category.ToString()
     };
 }

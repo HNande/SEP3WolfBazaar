@@ -26,7 +26,7 @@ public class GrpcItemListingServer extends ItemListingServiceGrpc.ItemListingSer
 
     private static final Logger LOG = LoggerFactory.getLogger(GrpcItemListingServer.class);
     private static final int MAX_SEARCH_TITLE_LENGTH = 100;
-    private static final int SEARCH_PAGE_SIZE = 50;
+    private static final int SEARCH_PAGE_SIZE = 10;
     private final DataItemListingService service;
 
     public GrpcItemListingServer(DataItemListingService service) {

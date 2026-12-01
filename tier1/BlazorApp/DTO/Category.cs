@@ -19,7 +19,8 @@ public enum Category
     CategoryJewelry = 5,
     [JsonStringEnumMemberName("HOUSEHOLD_GOODS")]
     CategoryHouseholdGoods = 6,
-    [JsonStringEnumMemberName("PRIVATE_SERVICES")] CategoryPrivateServices = 7,
+    [JsonStringEnumMemberName("PRIVATE_SERVICES")] 
+    CategoryPrivateServices = 7,
     [JsonStringEnumMemberName("CURIOSITIES")]
     CategoryCuriosities = 8,
     [JsonStringEnumMemberName("PET_SUPPLIES")]
