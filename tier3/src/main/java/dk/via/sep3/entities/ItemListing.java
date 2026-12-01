@@ -13,7 +13,7 @@ public class ItemListing {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "item_id")
+    @Column(name = "\"itemId\"")
     private int itemId;
 
     @Column(name = "item_name", nullable = false)
@@ -29,14 +29,14 @@ public class ItemListing {
     private LocalDate listDate;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "owner_id", referencedColumnName = "member_id", nullable = false)
+    @JoinColumn(name = "\"ownerMemberId\"", referencedColumnName = "\"memberId\"", nullable = false)
     private Member owner;
 
     @ManyToMany
     @JoinTable(
         name = "item_listing_category",
-        joinColumns = @JoinColumn(name = "item_id"),
-        inverseJoinColumns = @JoinColumn(name = "category_id"))
+        joinColumns = @JoinColumn(name = "\"itemId\""),
+        inverseJoinColumns = @JoinColumn(name = "\"categoryId\""))
     private Set<Category> categories = new HashSet<>();
 
     @OneToMany(mappedBy = "itemListing", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)

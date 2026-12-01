@@ -53,7 +53,7 @@ class ConversationDAOTest {
         when(itemListingRepository.findById(4)).thenReturn(Optional.of(listing));
         when(conversationRepository.save(any(Conversation.class))).thenAnswer(invocation -> {
             Conversation saved = invocation.getArgument(0);
-            saved.setId(12);
+            saved.setConversationId(12);
             return saved;
         });
 
@@ -192,7 +192,7 @@ class ConversationDAOTest {
 
     private static Conversation conversation(int id, Member owner, Member sender, ItemListing listing) {
         Conversation conversation = new Conversation(owner, sender, listing);
-        conversation.setId(id);
+        conversation.setConversationId(id);
         return conversation;
     }
 }

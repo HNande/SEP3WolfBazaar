@@ -93,9 +93,23 @@ class JpaItemSummarySearchTest {
     @Test
     void listingOwnerMustReferenceAnExistingMember() {
         assertThrows(PersistenceException.class, () -> entityManager.createNativeQuery(
-                        "INSERT INTO item_listing (item_name, price, list_date, owner_id) "
+                        "INSERT INTO item_listing (item_name, price, list_date, \"ownerMemberId\") "
                                 + "VALUES ('orphan listing', 10, DATE '2025-01-02', 999999)")
                 .executeUpdate());
+    }
+
+    @Test
+    void entityIdentifierColumnsUseCamelCase() {
+        List<String> queries = List.of(
+                "SELECT \"memberId\" FROM member",
+                "SELECT \"itemId\", \"ownerMemberId\" FROM item_listing",
+                "SELECT \"categoryId\" FROM category",
+                "SELECT \"pictureId\", \"itemId\" FROM item_picture",
+                "SELECT \"conversationId\", \"ownerMemberId\", \"senderMemberId\", \"itemListingId\" FROM conversation",
+                "SELECT \"messageId\", \"conversationId\", \"senderMemberId\" FROM conversation_message",
+                "SELECT \"itemId\", \"categoryId\" FROM item_listing_category");
+
+        queries.forEach(query -> entityManager.createNativeQuery(query).getResultList());
     }
 
     private Category category(String name) {

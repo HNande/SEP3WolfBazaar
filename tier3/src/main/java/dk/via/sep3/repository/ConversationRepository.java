@@ -12,7 +12,7 @@ import java.util.Optional;
 public interface ConversationRepository extends JpaRepository<Conversation, Integer> {
 
     @Query("select distinct c from Conversation c left join fetch c.messages m " +
-            "left join fetch m.sender where c.id = :id")
+            "left join fetch m.sender where c.conversationId = :id")
     @EntityGraph(attributePaths = {"owner", "sender"})
     Optional<Conversation> findWithMessagesById(@Param("id") int id);
 
@@ -20,7 +20,7 @@ public interface ConversationRepository extends JpaRepository<Conversation, Inte
     Optional<Conversation> findById(Integer id);
 
     @Query("select c from Conversation c where c.owner.memberId = :memberId " +
-            "or c.sender.memberId = :memberId order by c.id desc")
+            "or c.sender.memberId = :memberId order by c.conversationId desc")
     @EntityGraph(attributePaths = "itemListing")
     List<Conversation> findSummariesForMember(@Param("memberId") int memberId);
 }
