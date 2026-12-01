@@ -2,14 +2,18 @@ package dk.via.sep3.service;
 
 import com.google.protobuf.Timestamp;
 import dk.via.sep3.client.ConversationGrpcClient;
+import dk.via.sep3.client.MemberGrpcClient;
 import dk.via.sep3.dto.ConversationResponseDTO;
 import dk.via.sep3.dto.ConversationSummaryResponseDTO;
 import dk.via.sep3.dto.MessageResponseDTO;
 import dk.via.sep3.exception.InvalidRequestException;
+import dk.via.sep3.exception.UpstreamException;
 import dk.via.sep3.generated.AddConversationRequest;
 import dk.via.sep3.generated.AddMessageRequest;
 import dk.via.sep3.generated.Conversation;
 import dk.via.sep3.generated.ConversationSummary;
+import dk.via.sep3.generated.Member;
+import dk.via.sep3.generated.MemberResponse;
 import dk.via.sep3.generated.Message;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -27,12 +31,14 @@ import static org.mockito.Mockito.*;
 class ConversationServiceTest {
 
     private ConversationGrpcClient client;
+    private MemberGrpcClient memberClient;
     private ConversationService service;
 
     @BeforeEach
     void setUp() {
         client = mock(ConversationGrpcClient.class);
-        service = new ConversationService(client);
+        memberClient = mock(MemberGrpcClient.class);
+        service = new ConversationService(client, memberClient);
     }
 
     @Test
@@ -70,17 +76,112 @@ class ConversationServiceTest {
     }
 
     @Test
-    void getConversationSummaryList_mapsSummaries() {
-        when(client.getConversationSummaryList(2)).thenReturn(List.of(
-                ConversationSummary.newBuilder()
-                        .setId(11)
-                        .setOwnerId(2)
-                        .setItemName("Vintage coat")
-                        .build()));
+    void getConversationSummaryList_mapsSummariesWithMemberNames() {
+        when(client.getConversationSummaryList(3)).thenReturn(List.of(summary(11, 4, "Vintage coat", 2, 3)));
+        when(memberClient.getMember(2)).thenReturn(Optional.of(memberResponse(2, "Owner")));
+        when(memberClient.getMember(3)).thenReturn(Optional.of(memberResponse(3, "Buyer")));
 
-        List<ConversationSummaryResponseDTO> result = service.getConversationSummaryList(2);
+        List<ConversationSummaryResponseDTO> result = service.getConversationSummaryList(3);
 
-        assertEquals(List.of(new ConversationSummaryResponseDTO(11, 2, "Vintage coat")), result);
+        assertEquals(List.of(new ConversationSummaryResponseDTO(
+                11, 4, "Vintage coat", 2, "Owner", 3, "Buyer")), result);
+    }
+
+    @Test
+    void getConversationSummaryList_looksUpEachMemberOnlyOnce() {
+        when(client.getConversationSummaryList(3)).thenReturn(List.of(
+                summary(11, 4, "Vintage coat", 2, 3),
+                summary(12, 5, "Old camera", 2, 3)));
+        when(memberClient.getMember(2)).thenReturn(Optional.of(memberResponse(2, "Owner")));
+        when(memberClient.getMember(3)).thenReturn(Optional.of(memberResponse(3, "Buyer")));
+
+        List<ConversationSummaryResponseDTO> result = service.getConversationSummaryList(3);
+
+        assertEquals(2, result.size());
+        verify(memberClient, times(1)).getMember(2);
+        verify(memberClient, times(1)).getMember(3);
+    }
+
+    @Test
+    void getConversationSummaryList_unknownMember_fallsBackToUserId() {
+        when(client.getConversationSummaryList(3)).thenReturn(List.of(summary(11, 4, "Vintage coat", 2, 3)));
+        when(memberClient.getMember(2)).thenReturn(Optional.empty());
+        when(memberClient.getMember(3)).thenReturn(Optional.of(memberResponse(3, "Buyer")));
+
+        List<ConversationSummaryResponseDTO> result = service.getConversationSummaryList(3);
+
+        assertEquals("User #2", result.get(0).ownerName());
+        assertEquals("Buyer", result.get(0).buyerName());
+    }
+
+    @Test
+    void getConversationSummaryList_memberLookupFails_stillReturnsTheList() {
+        when(client.getConversationSummaryList(3)).thenReturn(List.of(summary(11, 4, "Vintage coat", 2, 3)));
+        when(memberClient.getMember(2)).thenThrow(new UpstreamException("Tier 3 is down", null));
+        when(memberClient.getMember(3)).thenReturn(Optional.of(memberResponse(3, "Buyer")));
+
+        List<ConversationSummaryResponseDTO> result = service.getConversationSummaryList(3);
+
+        assertEquals(1, result.size());
+        assertEquals("User #2", result.get(0).ownerName());
+        assertEquals("Buyer", result.get(0).buyerName());
+    }
+
+    @Test
+    void getOrCreateConversation_existingChat_isReturnedWithoutCreatingANewOne() {
+        when(client.getConversationSummaryList(3)).thenReturn(List.of(summary(11, 4, "Vintage coat", 2, 3)));
+        when(memberClient.getMember(2)).thenReturn(Optional.of(memberResponse(2, "Owner")));
+        when(memberClient.getMember(3)).thenReturn(Optional.of(memberResponse(3, "Buyer")));
+
+        ConversationSummaryResponseDTO result = service.getOrCreateConversation(4, 2, 3);
+
+        assertEquals(new ConversationSummaryResponseDTO(11, 4, "Vintage coat", 2, "Owner", 3, "Buyer"), result);
+        verify(client, never()).addConversation(any(AddConversationRequest.class));
+    }
+
+    @Test
+    void getOrCreateConversation_noChatForThisItem_createsOneAndReturnsItsSummary() {
+        ConversationSummary created = summary(12, 4, "Vintage coat", 2, 3);
+        // The first list has only a chat about another item, the second one already contains the new chat
+        when(client.getConversationSummaryList(3)).thenReturn(
+                List.of(summary(11, 5, "Old camera", 2, 3)),
+                List.of(summary(11, 5, "Old camera", 2, 3), created));
+        when(client.addConversation(any(AddConversationRequest.class)))
+                .thenReturn(Conversation.newBuilder().setId(12).build());
+        when(memberClient.getMember(2)).thenReturn(Optional.of(memberResponse(2, "Owner")));
+        when(memberClient.getMember(3)).thenReturn(Optional.of(memberResponse(3, "Buyer")));
+
+        ConversationSummaryResponseDTO result = service.getOrCreateConversation(4, 2, 3);
+
+        assertEquals(new ConversationSummaryResponseDTO(12, 4, "Vintage coat", 2, "Owner", 3, "Buyer"), result);
+        ArgumentCaptor<AddConversationRequest> request = ArgumentCaptor.forClass(AddConversationRequest.class);
+        verify(client).addConversation(request.capture());
+        assertEquals(2, request.getValue().getOwnerId());
+        assertEquals(3, request.getValue().getSenderId());
+        assertEquals(4, request.getValue().getItemListingId());
+    }
+
+    @Test
+    void getOrCreateConversation_createdChatMissingFromList_throwsUpstreamException() {
+        when(client.getConversationSummaryList(3)).thenReturn(List.of());
+        when(client.addConversation(any(AddConversationRequest.class)))
+                .thenReturn(Conversation.newBuilder().setId(12).build());
+
+        assertThrows(UpstreamException.class, () -> service.getOrCreateConversation(4, 2, 3));
+    }
+
+    @Test
+    void getOrCreateConversation_ownItem_isRejected() {
+        assertThrows(InvalidRequestException.class, () -> service.getOrCreateConversation(4, 2, 2));
+        verifyNoInteractions(client, memberClient);
+    }
+
+    @Test
+    void getOrCreateConversation_nonPositiveIds_areRejected() {
+        assertThrows(InvalidRequestException.class, () -> service.getOrCreateConversation(0, 2, 3));
+        assertThrows(InvalidRequestException.class, () -> service.getOrCreateConversation(4, 0, 3));
+        assertThrows(InvalidRequestException.class, () -> service.getOrCreateConversation(4, 2, 0));
+        verifyNoInteractions(client, memberClient);
     }
 
     @Test
@@ -130,12 +231,28 @@ class ConversationServiceTest {
         assertThrows(InvalidRequestException.class, () -> service.addMessage(0, 3, "Hello"));
         assertThrows(InvalidRequestException.class, () -> service.addMessage(11, 0, "Hello"));
         assertThrows(InvalidRequestException.class, () -> service.addMessage(11, 3, null));
-        verifyNoInteractions(client);
+        verifyNoInteractions(client, memberClient);
     }
 
     @Test
     void addMessage_blankContent_isRejected() {
         assertThrows(InvalidRequestException.class, () -> service.addMessage(11, 3, " "));
         verifyNoInteractions(client);
+    }
+
+    private static ConversationSummary summary(int id, int itemId, String itemName, int ownerId, int senderId) {
+        return ConversationSummary.newBuilder()
+                .setId(id)
+                .setItemId(itemId)
+                .setItemName(itemName)
+                .setOwnerId(ownerId)
+                .setSenderId(senderId)
+                .build();
+    }
+
+    private static MemberResponse memberResponse(int id, String name) {
+        return MemberResponse.newBuilder()
+                .setMember(Member.newBuilder().setId(id).setMemberName(name))
+                .build();
     }
 }

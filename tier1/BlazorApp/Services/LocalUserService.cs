@@ -105,4 +105,14 @@ public class LocalUserService : IUserService
             });
         }
     }
+    
+    public Task<UserDto?> GetUserByIdAsync(int id)
+    {
+        lock (_lock)
+        {
+            var user = _users.FirstOrDefault(u => u.Id == id);
+            return Task.FromResult<UserDto?>(
+                user == null ? null : new UserDto { Id = user.Id, MemberName = user.Name });
+        }
+    }
 }

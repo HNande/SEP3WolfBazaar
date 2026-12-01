@@ -1,0 +1,277 @@
+﻿@page "/view_item/{ItemId:int}"
+@rendermode @(new InteractiveServerRenderMode(prerender: false))
+@inject IItemService ItemService
+@inject IUserService UserService
+@inject IChatService ChatService
+@inject NavigationManager Navigation
+@inject AuthenticationStateProvider AuthStateProvider
+
+<PageTitle>@(item?.Name ?? "Item")</PageTitle>
+
+<div class="view-container">
+    @if (isLoading)
+    {
+        <div class="d-flex justify-content-center p-5">
+            <div class="spinner-border text-info" role="status">
+                <span class="visually-hidden">Loading...</span>
+            </div>
+        </div>
+    }
+    else if (!string.IsNullOrEmpty(loadError))
+    {
+        <div class="view-card">
+            <div class="alert alert-danger" role="alert">@loadError</div>
+            <div class="view-footer">
+                <a href="/" class="auth-pill">Back to Catalogue</a>
+            </div>
+        </div>
+    }
+    else if (item != null)
+    {
+        <div class="view-card">
+            <div class="view-header">
+                <h1 class="view-title">@item.Name</h1>
+                <span class="owner-tag" title="Seller">@OwnerLabel</span>
+            </div>
+
+            <section class="view-block">
+                <p class="view-description">@item.Description</p>
+            </section>
+
+            <section class="view-block gallery">
+                @if (photoUrls.Count == 0)
+                {
+                    <div class="gallery-empty">No photos</div>
+                }
+                else
+                {
+                    <div class="gallery-stage">
+                        @if (photoUrls.Count > 1)
+                        {
+                            <button type="button" class="gallery-arrow" aria-label="Previous photo"
+                                    @onclick="PreviousPhoto">&larr;</button>
+                        }
+
+                        <img class="gallery-image" src="@photoUrls[photoIndex]" alt="@item.Name" />
+
+                        @if (photoUrls.Count > 1)
+                        {
+                            <button type="button" class="gallery-arrow" aria-label="Next photo"
+                                    @onclick="NextPhoto">&rarr;</button>
+                        }
+                    </div>
+
+                    @if (photoUrls.Count > 1)
+                    {
+                        <div class="gallery-footer">
+                            <div class="gallery-dots">
+                                @for (var i = 0; i < photoUrls.Count; i++)
+                                {
+                                    var index = i;
+                                    <button type="button"
+                                            class="@(index == photoIndex ? "gallery-dot active" : "gallery-dot")"
+                                            aria-label="Show photo @(index + 1)"
+                                            @onclick="() => ShowPhoto(index)"></button>
+                                }
+                            </div>
+                            <span class="yellow-text">@(photoIndex + 1) / @photoUrls.Count</span>
+                        </div>
+                    }
+                }
+            </section>
+
+            <section class="view-block categories-block">
+                @if (item.Categories is { Count: > 0 })
+                {
+                    @foreach (var category in item.Categories)
+                    {
+                        <span class="category-chip">@FormatCategoryName(category)</span>
+                    }
+                }
+                else
+                {
+                    <span class="muted-text">No categories</span>
+                }
+            </section>
+
+            <div class="view-footer">
+                <div class="price-box">
+                    <span class="price-label">Price:</span>
+                    <span class="price-value">@PriceText</span>
+                </div>
+
+                @if (currentUserId != item.OwnerId)
+                {
+                    <button type="button"
+                            class="auth-pill"
+                            disabled="@isStartingChat"
+                            @onclick="WriteToAuthorAsync">
+                        @(isStartingChat ? "Opening..." : "Write to the author")
+                    </button>
+                }
+
+                <a href="/" class="back-btn">Back</a>
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter] public int ItemId { get; set; }
+
+    private ItemDto? item;
+    private readonly List<string> photoUrls = new();
+    private int photoIndex;
+    private bool isLoading = true;
+    private string? loadError;
+    private int loadedItemId;
+    private string? sellerName;
+    private int? currentUserId;
+    private string? currentUserName;
+    private bool isStartingChat;
+
+    private string OwnerLabel => sellerName ?? $"User #{item?.OwnerId}";
+
+    private string PriceText => (item?.Price ?? 0) == 0 ? "Free" : "$" + item!.Price!.Value.ToString("N0");
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (loadedItemId == ItemId)
+            return;
+
+        loadedItemId = ItemId;
+        await LoadItemAsync();
+    }
+
+    private async Task LoadItemAsync()
+    {
+        isLoading = true;
+        loadError = null;
+        item = null;
+        sellerName = null;
+        photoUrls.Clear();
+        photoIndex = 0;
+
+        try
+        {
+            item = await ItemService.GetItemByIdAsync(ItemId);
+
+            foreach (var photo in item.ImageList)
+            {
+                var url = ToDataUrl(photo);
+                if (url != null)
+                    photoUrls.Add(url);
+            }
+
+            await LoadSellerAsync(item.OwnerId);
+        }
+        catch (Exception ex)
+        {
+            loadError = ex.Message;
+            Console.WriteLine($"Error loading item {ItemId}: {ex.Message}");
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private async Task LoadSellerAsync(int ownerId)
+    {
+        try
+        {
+            var seller = await UserService.GetUserByIdAsync(ownerId);
+            sellerName = seller?.MemberName;
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Could not load seller {ownerId}: {ex.Message}");
+        }
+    }
+
+    private void NextPhoto() => photoIndex = (photoIndex + 1) % photoUrls.Count;
+
+    private void PreviousPhoto() => photoIndex = (photoIndex - 1 + photoUrls.Count) % photoUrls.Count;
+
+    private void ShowPhoto(int index) => photoIndex = index;
+
+    private static string? ToDataUrl(PhotoDto photo)
+    {
+        if (photo.Data is not { Length: > 0 })
+            return null;
+
+        string? mime = photo.Filetype switch
+        {
+            PhotoFormat.JPEG or PhotoFormat.JPG => "image/jpeg",
+            PhotoFormat.PNG => "image/png",
+            _ => null
+        };
+
+        if (mime is null)
+        {
+            Console.WriteLine($"Unsupported photo format {photo.Filetype} for photo '{photo.Name}'.");
+            return null;
+        }
+
+        return $"data:{mime};base64,{Convert.ToBase64String(photo.Data)}";
+    }
+    
+    protected override async Task OnInitializedAsync()
+    {
+        var authState = await AuthStateProvider.GetAuthenticationStateAsync();
+        var idClaim = authState.User.FindFirst("Id")?.Value;
+        if (int.TryParse(idClaim, out var parsedId))
+        {
+            currentUserId = parsedId;
+        }
+
+        currentUserName = authState.User.Identity?.Name;
+    }
+
+    private async Task WriteToAuthorAsync()
+    {
+        if (item is null || isStartingChat)
+            return;
+
+        if (currentUserId is not null && currentUserId.Value == item.OwnerId)
+            return;
+
+        isStartingChat = true;
+        try
+        {
+            var conversation = await ChatService.GetOrCreateConversationAsync(
+                itemId: item.Id,
+                itemName: item.Name,
+                ownerId: item.OwnerId,
+                ownerName: OwnerLabel,
+                buyerId: currentUserId ?? 0,
+                buyerName: currentUserName ?? string.Empty);
+
+            Navigation.NavigateTo($"/chats?chatId={conversation.Id}");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error opening chat for item {item.Id}: {ex.Message}");
+        }
+        finally
+        {
+            isStartingChat = false;
+        }
+    }
+
+    private static string FormatCategoryName(Category category) => category switch
+    {
+        Category.CategoryClothing => "Clothing",
+        Category.CategoryFootwear => "Footwear",
+        Category.CategoryElectronics => "Electronics",
+        Category.CategoryMakeup => "Makeup",
+        Category.CategoryJewelry => "Jewelry",
+        Category.CategoryHouseholdGoods => "Household Goods",
+        Category.CategoryPrivateServices => "Private Services",
+        Category.CategoryCuriosities => "Curiosities",
+        Category.CategoryPetSupplies => "Pet Supplies",
+        Category.CategoryGardening => "Gardening",
+        Category.CategoryOutdoorGoods => "Outdoor Goods",
+        _ => category.ToString()
+    };
+}
