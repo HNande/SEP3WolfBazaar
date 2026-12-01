@@ -38,4 +38,14 @@ public class MemberController {
 
         return ResponseEntity.status(HttpStatus.CREATED).body(member.get());
     }
+
+    @GetMapping("/{id}")
+    public ResponseEntity<?> getMember(@PathVariable int id) {
+        Optional<MemberResponseDTO> member = memberService.getMember(id);
+        if (member.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body(new ErrorResponse(HttpStatus.NOT_FOUND.value(), "Member not found"));
+        }
+        return ResponseEntity.ok(member.get());
+    }
 }

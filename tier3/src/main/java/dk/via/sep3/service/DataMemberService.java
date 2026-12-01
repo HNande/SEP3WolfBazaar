@@ -31,4 +31,8 @@ public class DataMemberService {
     public Optional<Member> login(String username, String password) {
         return memberRepository.findByUsernameAndPassword(username, password);
     }
+
+    public Optional<Member> getMember(int memberId) {
+        return memberRepository.findById(memberId);
+    }
 }

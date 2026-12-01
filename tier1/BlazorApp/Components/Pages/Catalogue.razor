@@ -157,7 +157,9 @@
                                 </div>
                             }
 
-                            <h3 class="h5 item-title mt-2">@item.Name</h3>
+                            <h3 class="h5 item-title mt-2">
+                                <a href="view_item/@item.Id" class="item-link stretched-link">@item.Name</a>
+                            </h3>
                             <p class="item-description">@item.Description</p>
                             <p class="mb-0 item-price">
                                 <strong>Price:</strong> @(item.Price == 0 ? "Free" : "$" + item.Price.ToString("N0"))
@@ -512,7 +514,7 @@
         Category.CategoryMakeup => "Makeup",
         Category.CategoryJewelry => "Jewelry",
         Category.CategoryHouseholdGoods => "Household Goods",
-        Category.CategoryPrivateServices => "Category Private Services",
+        Category.CategoryPrivateServices => "Private Services",
         Category.CategoryCuriosities => "Curiosities",
         Category.CategoryPetSupplies => "Pet Supplies",
         Category.CategoryGardening => "Gardening",

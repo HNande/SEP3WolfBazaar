@@ -34,14 +34,19 @@ class ConversationDataMapperTest {
     @Test
     void toSummaryResponseMapsAllConversationSummaries() {
         var result = ConversationDataMapper.toSummaryResponse(List.of(
-                new ConversationSummaryDataDTO(4, 2, "Coat"),
-                new ConversationSummaryDataDTO(5, 3, "Table")));
+                new ConversationSummaryDataDTO(4, 8, "Coat", 2, 3),
+                new ConversationSummaryDataDTO(5, 9, "Table", 3, 2)));
 
         assertEquals(2, result.getConversationsCount());
         assertEquals(4, result.getConversations(0).getId());
-        assertEquals(2, result.getConversations(0).getOwnerId());
+        assertEquals(8, result.getConversations(0).getItemId());
         assertEquals("Coat", result.getConversations(0).getItemName());
+        assertEquals(2, result.getConversations(0).getOwnerId());
+        assertEquals(3, result.getConversations(0).getSenderId());
+        assertEquals(9, result.getConversations(1).getItemId());
         assertEquals("Table", result.getConversations(1).getItemName());
+        assertEquals(3, result.getConversations(1).getOwnerId());
+        assertEquals(2, result.getConversations(1).getSenderId());
     }
 
     @Test

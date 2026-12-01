@@ -80,12 +80,16 @@ class GrpcConversationServerTest {
     @Test
     void summariesAndMessagesMapToTheirGrpcResponses() {
         when(service.getConversationSummaryList(2)).thenReturn(List.of(
-                new ConversationSummaryDataDTO(12, 2, "Coat")));
+                new ConversationSummaryDataDTO(12, 4, "Coat", 2, 3)));
         RecordingStreamObserver<dk.via.sep3.generated.ListConversationSummaryResponse> summaries =
                 new RecordingStreamObserver<>();
         server.getConversationSummaryList(dk.via.sep3.generated.ListConversationsSummaryRequest.newBuilder()
                 .setMemberId(2).build(), summaries);
+        assertEquals(12, summaries.values().get(0).getConversations(0).getId());
+        assertEquals(4, summaries.values().get(0).getConversations(0).getItemId());
         assertEquals("Coat", summaries.values().get(0).getConversations(0).getItemName());
+        assertEquals(2, summaries.values().get(0).getConversations(0).getOwnerId());
+        assertEquals(3, summaries.values().get(0).getConversations(0).getSenderId());
         assertTrue(summaries.completed());
 
         when(service.addMessage(12, 3, "Hello"))

@@ -65,4 +65,12 @@ public class MemberService {
                 firstName,
                 lastName);
     }
+
+    public Optional<MemberResponseDTO> getMember(int id) {
+        return memberClient.getMember(id)
+                .map(response -> new MemberResponseDTO(
+                        response.getMember().getId(),
+                        response.getMember().getMemberName(),
+                        "", "", ""));
+    }
 }

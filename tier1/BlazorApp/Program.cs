@@ -11,6 +11,7 @@ builder.Services.AddRazorComponents()
 // for tests without server
 // builder.Services.AddSingleton<IUserService, LocalUserService>();
 // builder.Services.AddSingleton<IItemService, LocalItemService>();
+// builder.Services.AddSingleton<IChatService, LocalChatService>();
 
 // for normal run
 builder.Services.AddHttpClient<IUserService, HttpUserService>(client =>
@@ -19,6 +20,11 @@ builder.Services.AddHttpClient<IUserService, HttpUserService>(client =>
 });
 
 builder.Services.AddHttpClient<IItemService, HttpItemService>(client =>
+{
+    client.BaseAddress = new Uri("http://localhost:8080/");
+});
+
+builder.Services.AddHttpClient<IChatService, HttpChatService>(client =>
 {
     client.BaseAddress = new Uri("http://localhost:8080/");
 });

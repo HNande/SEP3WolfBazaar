@@ -57,8 +57,10 @@ public final class ConversationDataMapper {
     private static dk.via.sep3.generated.ConversationSummary toProto(ConversationSummaryDataDTO dto) {
         return dk.via.sep3.generated.ConversationSummary.newBuilder()
                 .setId(dto.id())
-                .setOwnerId(dto.ownerId())
+                .setItemId(dto.itemId())
                 .setItemName(dto.itemName())
+                .setOwnerId(dto.ownerId())
+                .setSenderId(dto.senderId())
                 .build();
     }
 }
