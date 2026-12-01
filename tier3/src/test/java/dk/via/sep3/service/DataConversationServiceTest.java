@@ -48,7 +48,7 @@ class DataConversationServiceTest {
 
     @Test
     void getConversationSummaryList_delegatesToDao() {
-        List<ConversationSummaryDataDTO> expected = List.of(new ConversationSummaryDataDTO(7, 2, "Coat"));
+        List<ConversationSummaryDataDTO> expected = List.of(new ConversationSummaryDataDTO(7, 4, "Coat", 2, 3));
         when(conversationDAO.getConversationSummaryList(2)).thenReturn(expected);
 
         assertEquals(expected, service.getConversationSummaryList(2));

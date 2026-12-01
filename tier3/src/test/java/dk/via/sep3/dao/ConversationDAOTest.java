@@ -115,11 +115,11 @@ class ConversationDAOTest {
     }
 
     @Test
-    void getConversationSummaryListMapsOwnerAndListingName() {
+    void getConversationSummaryListMapsItemOwnerAndSender() {
         Conversation conversation = conversation(12, member(2), member(3), listing(4, 2, "Coat"));
         when(conversationRepository.findSummariesForMember(2)).thenReturn(List.of(conversation));
 
-        assertEquals(List.of(new ConversationSummaryDataDTO(12, 2, "Coat")),
+        assertEquals(List.of(new ConversationSummaryDataDTO(12, 4, "Coat", 2, 3)),
                 dao.getConversationSummaryList(2));
     }
 
@@ -130,6 +130,7 @@ class ConversationDAOTest {
         Conversation conversation = conversation(12, owner, sender, listing(4, 2, "Coat"));
         when(conversationRepository.findById(12)).thenReturn(Optional.of(conversation));
         when(memberRepository.findById(3)).thenReturn(Optional.of(sender));
+        when(conversationRepository.save(conversation)).thenReturn(conversation);
 
         MessageDataDTO result = dao.addMessage(12, 3, "Hello");
 
@@ -140,6 +141,27 @@ class ConversationDAOTest {
         assertEquals("Hello", conversation.getMessages().get(0).getContent());
         assertEquals(conversation, conversation.getMessages().get(0).getConversation());
         verify(conversationRepository).save(conversation);
+    }
+
+    @Test
+    void addMessageReturnsTheStoredCopyFromTheSavedConversation() {
+        Member owner = member(2);
+        Member sender = member(3);
+        Conversation conversation = conversation(12, owner, sender, listing(4, 2, "Coat"));
+        when(conversationRepository.findById(12)).thenReturn(Optional.of(conversation));
+        when(memberRepository.findById(3)).thenReturn(Optional.of(sender));
+
+        Conversation saved = conversation(12, owner, sender, listing(4, 2, "Coat"));
+        ConversationMessage stored = new ConversationMessage(sender, "Hello");
+        stored.setMessageId(55);
+        stored.setCreatedAt(Instant.parse("2026-12-01T20:53:00Z"));
+        saved.addMessage(stored);
+        when(conversationRepository.save(conversation)).thenReturn(saved);
+
+        MessageDataDTO result = dao.addMessage(12, 3, "Hello");
+
+        assertEquals(55, result.id());
+        assertEquals(Instant.parse("2026-12-01T20:53:00Z"), result.createdAt());
     }
 
     @Test
