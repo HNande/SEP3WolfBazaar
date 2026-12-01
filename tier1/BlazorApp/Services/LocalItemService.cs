@@ -40,9 +40,9 @@ public class LocalItemService : IItemService
         {
             Id = _nextId++,
             Name = "Someone Else's Bike",
-            Description = "Owned by user 8800. You should NOT see Delete or Update buttons here.",
+            Description = "Owned by user 2 (NH_test). You should NOT see Delete or Update buttons here.",
             Price = 1200,
-            OwnerId = 8800,
+            OwnerId = 2,
             Categories = new List<Category> { Category.CategoryClothing },
             Photos = new List<PhotoDto>()
         });
@@ -51,9 +51,9 @@ public class LocalItemService : IItemService
         {
             Id = _nextId++,
             Name = "Someone Else's Bike",
-            Description = "Owned by user 8800. You should NOT see Delete or Update buttons here.",
+            Description = "Owned by user 3 (SG_test). You should NOT see Delete or Update buttons here.",
             Price = 1200,
-            OwnerId = 8800,
+            OwnerId = 3,
             Categories = new List<Category> { Category.CategoryCuriosities },
             Photos = new List<PhotoDto>()
         });
@@ -62,9 +62,9 @@ public class LocalItemService : IItemService
         {
             Id = _nextId++,
             Name = "Someone Else's Bike",
-            Description = "Owned by user 8800. You should NOT see Delete or Update buttons here.",
+            Description = "Owned by user 4 (Bu_test). You should NOT see Delete or Update buttons here.",
             Price = 1200,
-            OwnerId = 8800,
+            OwnerId = 4,
             Categories = new List<Category> { Category.CategoryPrivateServices },
             Photos = new List<PhotoDto>()
         });
@@ -73,9 +73,9 @@ public class LocalItemService : IItemService
         {
             Id = _nextId++,
             Name = "Someone Else's Bike",
-            Description = "Owned by user 8800. You should NOT see Delete or Update buttons here.",
+            Description = "Owned by user 5 (Ka_test). You should NOT see Delete or Update buttons here.",
             Price = 1200,
-            OwnerId = 8800,
+            OwnerId = 5,
             Categories = new List<Category> { Category.CategoryClothing, Category.CategoryMakeup },
             Photos = new List<PhotoDto>()
         });
@@ -84,9 +84,9 @@ public class LocalItemService : IItemService
         {
             Id = _nextId++,
             Name = "Someone Else's Bike",
-            Description = "Owned by user 8800. You should NOT see Delete or Update buttons here.",
+            Description = "Owned by user 2 (NH_test). You should NOT see Delete or Update buttons here.",
             Price = 1200,
-            OwnerId = 8800,
+            OwnerId = 2,
             Categories = new List<Category> { Category.CategoryClothing, Category.CategoryElectronics, Category.CategoryFootwear },
             Photos = new List<PhotoDto>()
         });
@@ -108,7 +108,7 @@ public class LocalItemService : IItemService
             Name = "Running Shoes Size 42",
             Description = "Lightly used running shoes, comfortable and well cushioned.",
             Price = 45,
-            OwnerId = 8800,
+            OwnerId = 3,
             Categories = new List<Category> { Category.CategoryFootwear },
             Photos = new List<PhotoDto>()
         });
@@ -130,7 +130,7 @@ public class LocalItemService : IItemService
             Name = "Silver Pendant Necklace",
             Description = "Handmade silver necklace with a small moonstone pendant.",
             Price = 120,
-            OwnerId = 8800,
+            OwnerId = 4,
             Categories = new List<Category> { Category.CategoryJewelry, Category.CategoryCuriosities },
             Photos = new List<PhotoDto>()
         });
@@ -141,7 +141,7 @@ public class LocalItemService : IItemService
             Name = "Garden Tool Set",
             Description = "Set of five stainless steel garden tools with a carrying bag.",
             Price = 0,
-            OwnerId = 8800,
+            OwnerId = 5,
             Categories = new List<Category> { Category.CategoryGardening, Category.CategoryOutdoorGoods },
             Photos = new List<PhotoDto>()
         });

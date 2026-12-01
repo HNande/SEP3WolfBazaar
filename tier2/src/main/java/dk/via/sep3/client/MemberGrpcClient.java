@@ -1,9 +1,6 @@
 package dk.via.sep3.client;
 
-import dk.via.sep3.generated.AddMemberRequest;
-import dk.via.sep3.generated.LoginRequest;
-import dk.via.sep3.generated.MemberResponse;
-import dk.via.sep3.generated.MemberServiceGrpc;
+import dk.via.sep3.generated.*;
 import io.grpc.Status;
 import io.grpc.StatusRuntimeException;
 import dk.via.sep3.exception.InvalidRequestException;
@@ -65,5 +62,19 @@ public class MemberGrpcClient {
         }
         LOG.error("Could not {}. gRPC status: {}", action, status);
         return new UpstreamException("Could not " + action + ": " + status.getCode(), e);
+    }
+
+    public Optional<MemberResponse> getMember(int memberId) {
+        try {
+            MemberResponse response = stub.withDeadlineAfter(TIMEOUT_SECONDS, TimeUnit.SECONDS)
+                    .getMember(GetMemberRequest.newBuilder().setMemberId(memberId).build());
+            return Optional.of(response);
+
+        } catch (StatusRuntimeException e) {
+            if (e.getStatus().getCode() == Status.Code.NOT_FOUND) {
+                return Optional.empty();
+            }
+            throw translate(e, "get member");
+        }
     }
 }

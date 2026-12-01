@@ -1,6 +1,10 @@
 ﻿@page "/view_item/{ItemId:int}"
 @rendermode @(new InteractiveServerRenderMode(prerender: false))
 @inject IItemService ItemService
+@inject IUserService UserService
+@inject IChatService ChatService
+@inject NavigationManager Navigation
+@inject AuthenticationStateProvider AuthStateProvider
 
 <PageTitle>@(item?.Name ?? "Item")</PageTitle>
 
@@ -96,9 +100,15 @@
                     <span class="price-value">@PriceText</span>
                 </div>
 
-                <button type="button" class="auth-pill" disabled title="Coming soon">
-                    Write to the author
-                </button>
+                @if (currentUserId != item.OwnerId)
+                {
+                    <button type="button"
+                            class="auth-pill"
+                            disabled="@isStartingChat"
+                            @onclick="WriteToAuthorAsync">
+                        @(isStartingChat ? "Opening..." : "Write to the author")
+                    </button>
+                }
 
                 <a href="/" class="back-btn">Back</a>
             </div>
@@ -115,8 +125,11 @@
     private bool isLoading = true;
     private string? loadError;
     private int loadedItemId;
+    private string? sellerName;
+    private int? currentUserId;
+    private bool isStartingChat;
 
-    private string OwnerLabel => $"User #{item?.OwnerId}";
+    private string OwnerLabel => sellerName ?? $"User #{item?.OwnerId}";
 
     private string PriceText => (item?.Price ?? 0) == 0 ? "Free" : "$" + item!.Price!.Value.ToString("N0");
 
@@ -134,6 +147,7 @@
         isLoading = true;
         loadError = null;
         item = null;
+        sellerName = null;
         photoUrls.Clear();
         photoIndex = 0;
 
@@ -147,6 +161,8 @@
                 if (url != null)
                     photoUrls.Add(url);
             }
+
+            await LoadSellerAsync(item.OwnerId);
         }
         catch (Exception ex)
         {
@@ -156,6 +172,19 @@
         finally
         {
             isLoading = false;
+        }
+    }
+
+    private async Task LoadSellerAsync(int ownerId)
+    {
+        try
+        {
+            var seller = await UserService.GetUserByIdAsync(ownerId);
+            sellerName = seller?.MemberName;
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Could not load seller {ownerId}: {ex.Message}");
         }
     }
 
@@ -184,6 +213,45 @@
         }
 
         return $"data:{mime};base64,{Convert.ToBase64String(photo.Data)}";
+    }
+    
+    protected override async Task OnInitializedAsync()
+    {
+        var authState = await AuthStateProvider.GetAuthenticationStateAsync();
+        var idClaim = authState.User.FindFirst("Id")?.Value;
+        if (int.TryParse(idClaim, out var parsedId))
+        {
+            currentUserId = parsedId;
+        }
+    }
+
+    private async Task WriteToAuthorAsync()
+    {
+        if (item is null || isStartingChat)
+            return;
+
+        if (currentUserId is not null && currentUserId.Value == item.OwnerId)
+            return;
+
+        isStartingChat = true;
+        try
+        {
+            var conversation = await ChatService.GetOrCreateConversationAsync(
+                itemId: item.Id,
+                itemName: item.Name,
+                ownerId: item.OwnerId,
+                ownerName: OwnerLabel);
+
+            Navigation.NavigateTo($"/chats?chatId={conversation.Id}");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error opening chat for item {item.Id}: {ex.Message}");
+        }
+        finally
+        {
+            isStartingChat = false;
+        }
     }
 
     private static string FormatCategoryName(Category category) => category switch

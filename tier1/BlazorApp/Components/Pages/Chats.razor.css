@@ -1,0 +1,367 @@
+﻿/*
+   The panel fills the whole content area: it cancels the padding of <article class="content">
+   from MainLayout (padding-top 1.1rem, left 2rem, right 1.5rem on desktop) and takes the full
+   height under the top row (4.5rem). If those values change in MainLayout, change them here too.
+*/
+.chats-layout {
+    position: relative;
+    z-index: 10;
+    display: grid;
+    grid-template-columns: 340px minmax(0, 1fr);
+    gap: 16px;
+    margin: -1.1rem -1.5rem 0 -2rem;
+    height: calc(100vh - 4.5rem);
+    min-height: 420px;
+    background-color: rgba(11, 25, 34, 0.65);
+    backdrop-filter: blur(6px);
+    padding: 16px;
+}
+
+/* Scrolls on its own when there are many chats */
+.chat-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-height: 0;
+    overflow-y: auto;
+    padding-right: 6px;
+}
+
+.chat-card {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-shrink: 0;
+    width: 100%;
+    text-align: left;
+    font: inherit;
+    cursor: pointer;
+    background-color: rgba(13, 27, 38, 0.85);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 14px;
+    padding: 10px 12px;
+    color: #e2e8f0;
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.chat-card:hover {
+    border-color: rgba(56, 189, 248, 0.45);
+}
+
+.chat-card:focus-visible {
+    outline: 2px solid #38bdf8;
+    outline-offset: 2px;
+}
+
+.chat-card-active {
+    border-color: #38bdf8;
+    background-color: rgba(56, 189, 248, 0.12);
+}
+
+.chat-thumb {
+    flex-shrink: 0;
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    object-fit: cover;
+}
+
+.chat-thumb-empty {
+    background-color: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.chat-info {
+    min-width: 0;
+}
+
+.chat-item-name {
+    color: #f8fafc;
+    font-size: 1rem;
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.chat-owner-name {
+    color: #38bdf8;
+    font-size: 0.85rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* Right part: no chat is opened yet */
+.chat-pane {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    border: 2px dashed rgba(56, 189, 248, 0.25);
+    background-color: rgba(7, 16, 22, 0.4);
+    border-radius: 12px;
+    padding: 20px;
+}
+
+.muted-text {
+    margin: 0;
+    color: #94a3b8;
+}
+
+/* With an opened chat a third column with the item details appears */
+.chats-layout.has-details {
+    grid-template-columns: 340px minmax(0, 1fr) 300px;
+}
+
+/* Opened chat: header, scrolling messages, input */
+.chat-window {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    gap: 10px;
+    min-height: 0;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    background-color: rgba(7, 16, 22, 0.55);
+    padding: 14px;
+}
+
+.chat-header {
+    flex-shrink: 0;
+    padding-bottom: 10px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.chat-header-owner {
+    color: #38bdf8;
+    font-weight: 600;
+}
+
+.chat-header-item {
+    color: #94a3b8;
+    font-size: 0.85rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* column-reverse keeps the view at the newest message without any JS */
+.messages {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column-reverse;
+    gap: 8px;
+    overflow-y: auto;
+    padding-right: 6px;
+}
+
+.message-row {
+    display: flex;
+    flex-shrink: 0;
+}
+
+.message-mine {
+    justify-content: flex-end;
+}
+
+.message-theirs {
+    justify-content: flex-start;
+}
+
+.message-bubble {
+    max-width: 75%;
+    padding: 8px 12px;
+    border-radius: 14px;
+    color: #f1f5f9;
+}
+
+.message-mine .message-bubble {
+    background-color: rgba(56, 189, 248, 0.2);
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    border-bottom-right-radius: 4px;
+}
+
+.message-theirs .message-bubble {
+    background-color: rgba(255, 255, 255, 0.07);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-bottom-left-radius: 4px;
+}
+
+.message-text {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.message-time {
+    margin-top: 2px;
+    text-align: right;
+    font-size: 0.7rem;
+    color: #94a3b8;
+}
+
+.send-error {
+    flex-shrink: 0;
+    color: #fca5a5;
+    font-size: 0.85rem;
+}
+
+.composer {
+    flex-shrink: 0;
+    display: flex;
+    gap: 10px;
+}
+
+.composer-input {
+    flex: 1;
+    min-width: 0;
+    padding: 10px 14px;
+    color: #f8fafc;
+    background-color: #081b24;
+    border: 1px solid #17485c;
+    border-radius: 12px;
+}
+
+.composer-input::placeholder {
+    color: #64748b;
+}
+
+.composer-input:focus {
+    outline: none;
+    border-color: #38bdf8;
+}
+
+.composer-send {
+    padding: 0 22px;
+    font-weight: 700;
+    color: #1a1a1a;
+    background-color: #fde047;
+    border: none;
+    border-radius: 12px;
+    cursor: pointer;
+}
+
+.composer-send:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+/* Right column: the item the chat is about */
+.chat-details {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 14px;
+    color: #e2e8f0;
+    background-color: rgba(13, 27, 38, 0.85);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 12px;
+}
+
+.details-photo {
+    align-self: center;
+    flex-shrink: 0;
+    width: 140px;
+    height: 140px;
+    border-radius: 50%;
+    object-fit: cover;
+}
+
+.details-photo-empty {
+    background-color: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.details-title {
+    text-align: center;
+    color: #f8fafc;
+    font-weight: 600;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+}
+
+.details-title:hover {
+    color: #38bdf8;
+}
+
+.details-label {
+    margin-top: 6px;
+    color: #94a3b8;
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+.details-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.details-chip {
+    padding: 2px 10px;
+    font-size: 0.75rem;
+    color: #7dd3fc;
+    background-color: rgba(56, 189, 248, 0.12);
+    border: 1px solid rgba(56, 189, 248, 0.3);
+    border-radius: 999px;
+}
+
+.details-description {
+    margin: 0;
+    font-size: 0.9rem;
+    overflow-wrap: anywhere;
+}
+
+@media (max-width: 1200px) {
+    .chats-layout,
+    .chats-layout.has-details {
+        grid-template-columns: 280px minmax(0, 1fr);
+    }
+
+    .chats-layout.has-details {
+        grid-template-columns: 280px minmax(0, 1fr) 240px;
+    }
+
+    .details-photo {
+        width: 100px;
+        height: 100px;
+    }
+}
+
+@media (max-width: 640.98px) {
+    /* below this width MainLayout uses px-4 (1.5rem) padding on both sides */
+    .chats-layout {
+        margin-left: -1.5rem;
+    }
+}
+
+@media (max-width: 768px) {
+    .chats-layout {
+        grid-template-columns: 1fr;
+        height: auto;
+    }
+
+    .chat-list {
+        max-height: 50vh;
+    }
+
+    .chat-pane {
+        min-height: 160px;
+    }
+
+    .chats-layout.has-details {
+        grid-template-columns: 1fr;
+    }
+
+    .chat-window {
+        height: 70vh;
+    }
+
+    .chat-details {
+        overflow-y: visible;
+    }
+}

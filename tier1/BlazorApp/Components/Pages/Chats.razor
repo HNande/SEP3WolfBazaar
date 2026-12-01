@@ -1,0 +1,443 @@
+﻿@page "/chats"
+@attribute [Authorize]
+@rendermode @(new InteractiveServerRenderMode(prerender: false))
+@inject IChatService ChatService
+@inject IItemService ItemService
+@inject AuthenticationStateProvider AuthStateProvider
+
+<PageTitle>Chats</PageTitle>
+
+<div class="chats-layout @(Selected is not null ? "has-details" : "")">
+
+    <aside class="chat-list">
+        @if (isLoading)
+        {
+            <div class="d-flex justify-content-center p-4">
+                <div class="spinner-border text-info" role="status">
+                    <span class="visually-hidden">Loading...</span>
+                </div>
+            </div>
+        }
+        else if (!string.IsNullOrEmpty(loadError))
+        {
+            <div class="alert alert-danger" role="alert">
+                <strong>Error:</strong> @loadError
+                <button class="btn btn-sm btn-outline-danger ms-3" @onclick="LoadChatsAsync">Try Again</button>
+            </div>
+        }
+        else if (conversations.Count == 0)
+        {
+            <p class="muted-text p-2">You have no chats yet.</p>
+        }
+        else
+        {
+            @foreach (var conversation in conversations)
+            {
+                <button type="button"
+                        class="chat-card @(conversation.Id == selectedId ? "chat-card-active" : "")"
+                        aria-current="@(conversation.Id == selectedId ? "true" : null)"
+                        @key="conversation.Id"
+                        @onclick="() => SelectConversationAsync(conversation)">
+                    @if (thumbnails.TryGetValue(conversation.ItemId, out var thumbnail))
+                    {
+                        <img class="chat-thumb" src="@thumbnail" alt="@conversation.ItemName" />
+                    }
+                    else
+                    {
+                        <div class="chat-thumb chat-thumb-empty"></div>
+                    }
+
+                    <div class="chat-info">
+                        <div class="chat-item-name">@conversation.ItemName</div>
+                        <div class="chat-owner-name">@conversation.OwnerName</div>
+                    </div>
+                </button>
+            }
+        }
+    </aside>
+
+    @if (Selected is null)
+    {
+        <section class="chat-pane">
+            <p class="muted-text">Select a chat to open the conversation</p>
+        </section>
+    }
+    else
+    {
+        <section class="chat-pane chat-window">
+            <header class="chat-header">
+                <div class="chat-header-owner">@Selected.OwnerName</div>
+                <div class="chat-header-item">@Selected.ItemName</div>
+            </header>
+
+            <div class="messages">
+                @if (isLoadingMessages)
+                {
+                    <div class="d-flex justify-content-center p-4">
+                        <div class="spinner-border text-info" role="status">
+                            <span class="visually-hidden">Loading...</span>
+                        </div>
+                    </div>
+                }
+                else if (!string.IsNullOrEmpty(messagesError))
+                {
+                    <div class="alert alert-danger" role="alert">
+                        <strong>Error:</strong> @messagesError
+                        <button class="btn btn-sm btn-outline-danger ms-3" @onclick="ReloadMessagesAsync">Try Again</button>
+                    </div>
+                }
+                else if (messages.Count == 0)
+                {
+                    <p class="muted-text text-center p-3">No messages yet. Say hello!</p>
+                }
+                else
+                {
+                    @* The list is column-reverse, so the newest message is first in the markup and sits at the bottom *@
+                    @foreach (var message in Enumerable.Reverse(messages))
+                    {
+                        var mine = message.SenderId == currentUserId;
+                        <div class="message-row @(mine ? "message-mine" : "message-theirs")" @key="message.Id">
+                            <div class="message-bubble">
+                                <div class="message-text">@message.Content</div>
+                                <div class="message-time">@FormatTime(message.CreatedAt)</div>
+                            </div>
+                        </div>
+                    }
+                }
+            </div>
+
+            @if (!string.IsNullOrEmpty(sendError))
+            {
+                <div class="send-error" role="alert">@sendError</div>
+            }
+
+            <div class="composer">
+                <input type="text"
+                       class="composer-input"
+                       placeholder="Write a message..."
+                       autocomplete="off"
+                       @bind="draft"
+                       @bind:event="oninput"
+                       @onkeydown="OnComposerKeyDown" />
+                <button type="button"
+                        class="composer-send"
+                        disabled="@(isSending || string.IsNullOrWhiteSpace(draft))"
+                        @onclick="SendAsync">
+                    Send
+                </button>
+            </div>
+        </section>
+
+        <aside class="chat-details">
+            @if (thumbnails.TryGetValue(Selected.ItemId, out var detailsThumbnail))
+            {
+                <img class="details-photo" src="@detailsThumbnail" alt="@Selected.ItemName" />
+            }
+            else
+            {
+                <div class="details-photo details-photo-empty"></div>
+            }
+
+            <a class="details-title" href="view_item/@Selected.ItemId">@Selected.ItemName</a>
+
+            @if (selectedItem is not null)
+            {
+                <div class="details-label">Category</div>
+                @if (selectedItem.Categories is { Count: > 0 })
+                {
+                    <div class="details-chips">
+                        @foreach (var category in selectedItem.Categories)
+                        {
+                            <span class="details-chip">@FormatCategoryName(category)</span>
+                        }
+                    </div>
+                }
+                else
+                {
+                    <p class="muted-text">No category</p>
+                }
+
+                <div class="details-label">Description</div>
+                <p class="details-description">@selectedItem.Description</p>
+            }
+            else if (!string.IsNullOrEmpty(itemError))
+            {
+                <p class="muted-text">@itemError</p>
+            }
+            else
+            {
+                <div class="d-flex justify-content-center p-2">
+                    <div class="spinner-border spinner-border-sm text-info" role="status">
+                        <span class="visually-hidden">Loading...</span>
+                    </div>
+                </div>
+            }
+        </aside>
+    }
+
+</div>
+
+@code {
+    private const int ThumbnailBatchSize = 10;
+
+    // /chats?chatId=5 opens conversation 5 straight away (used by "Write to the author")
+    [SupplyParameterFromQuery(Name = "chatId")]
+    public int? ChatId { get; set; }
+
+    private int? handledChatId;
+
+    private List<ConversationSummaryDto> conversations = new();
+    private readonly Dictionary<int, string> thumbnails = new();
+    private bool isLoading = true;
+    private string? loadError;
+
+    private int? currentUserId;
+    private int? selectedId;
+    private List<MessageDto> messages = new();
+    private ItemDto? selectedItem;
+    private bool isLoadingMessages;
+    private string? messagesError;
+    private string? itemError;
+
+    private string draft = string.Empty;
+    private bool isSending;
+    private string? sendError;
+
+    private ConversationSummaryDto? Selected =>
+        selectedId is null ? null : conversations.FirstOrDefault(c => c.Id == selectedId);
+
+    protected override async Task OnInitializedAsync()
+    {
+        var authState = await AuthStateProvider.GetAuthenticationStateAsync();
+        var idClaim = authState.User.FindFirst("Id")?.Value;
+        if (int.TryParse(idClaim, out var parsedId))
+        {
+            currentUserId = parsedId;
+        }
+
+        await LoadChatsAsync();
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        // Runs after OnInitializedAsync, so the chat list is already loaded here
+        if (ChatId is not { } chatId || chatId == handledChatId)
+        {
+            return;
+        }
+
+        handledChatId = chatId;
+
+        var conversation = conversations.FirstOrDefault(c => c.Id == chatId);
+        if (conversation is null && !isLoading)
+        {
+            // The chat may have been created after the list was loaded
+            await LoadChatsAsync();
+            conversation = conversations.FirstOrDefault(c => c.Id == chatId);
+        }
+
+        if (conversation is not null)
+        {
+            await SelectConversationAsync(conversation);
+        }
+    }
+
+    private async Task LoadChatsAsync()
+    {
+        isLoading = true;
+        loadError = null;
+
+        try
+        {
+            var loadedConversations = await ChatService.GetConversationsAsync();
+
+            conversations = loadedConversations
+                .Where(c => currentUserId is null || c.OwnerId != currentUserId.Value)
+                .ToList();
+        }
+        catch (Exception ex)
+        {
+            loadError = ex.Message;
+            Console.WriteLine($"Error loading chats: {ex.Message}");
+        }
+        finally
+        {
+            isLoading = false;
+        }
+
+        if (conversations.Count > 0)
+        {
+            StateHasChanged();
+            await LoadThumbnailsAsync();
+        }
+    }
+
+    private async Task LoadThumbnailsAsync()
+    {
+        var itemIds = conversations.Select(c => c.ItemId).Distinct();
+
+        foreach (var batch in itemIds.Chunk(ThumbnailBatchSize))
+        {
+            try
+            {
+                foreach (var (id, dataUrl) in await ItemService.GetThumbnailsAsync(batch))
+                {
+                    thumbnails[id] = dataUrl;
+                }
+
+                StateHasChanged();
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error loading thumbnails: {ex.Message}");
+            }
+        }
+    }
+
+    private async Task SelectConversationAsync(ConversationSummaryDto conversation)
+    {
+        if (selectedId == conversation.Id)
+        {
+            return;
+        }
+
+        selectedId = conversation.Id;
+        messages = new List<MessageDto>();
+        selectedItem = null;
+        messagesError = null;
+        itemError = null;
+        sendError = null;
+        draft = string.Empty;
+
+        await LoadMessagesAsync(conversation.Id);
+        await LoadItemAsync(conversation);
+    }
+
+    private async Task ReloadMessagesAsync()
+    {
+        if (selectedId is { } id)
+        {
+            await LoadMessagesAsync(id);
+        }
+    }
+
+    private async Task LoadMessagesAsync(int conversationId)
+    {
+        isLoadingMessages = true;
+        messagesError = null;
+        StateHasChanged();
+
+        try
+        {
+            var loaded = await ChatService.GetMessagesAsync(conversationId, currentUserId ?? 0);
+
+            // The user may have opened another chat while this one was loading
+            if (selectedId == conversationId)
+            {
+                messages = loaded.OrderBy(m => m.CreatedAt).ToList();
+            }
+        }
+        catch (Exception ex)
+        {
+            if (selectedId == conversationId)
+            {
+                messagesError = ex.Message;
+            }
+
+            Console.WriteLine($"Error loading messages: {ex.Message}");
+        }
+        finally
+        {
+            if (selectedId == conversationId)
+            {
+                isLoadingMessages = false;
+            }
+        }
+    }
+
+    private async Task LoadItemAsync(ConversationSummaryDto conversation)
+    {
+        try
+        {
+            var item = await ItemService.GetItemByIdAsync(conversation.ItemId);
+
+            if (selectedId == conversation.Id)
+            {
+                selectedItem = item;
+            }
+        }
+        catch (Exception ex)
+        {
+            if (selectedId == conversation.Id)
+            {
+                itemError = "Item details are not available.";
+            }
+
+            Console.WriteLine($"Error loading item {conversation.ItemId}: {ex.Message}");
+        }
+    }
+
+    private async Task OnComposerKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter")
+        {
+            await SendAsync();
+        }
+    }
+
+    private async Task SendAsync()
+    {
+        var text = draft.Trim();
+        if (text.Length == 0 || isSending || selectedId is null || currentUserId is null)
+        {
+            return;
+        }
+
+        var conversationId = selectedId.Value;
+        isSending = true;
+        sendError = null;
+
+        try
+        {
+            var sent = await ChatService.SendMessageAsync(conversationId, currentUserId.Value, text);
+
+            if (selectedId == conversationId)
+            {
+                messages.Add(sent);
+                draft = string.Empty;
+            }
+        }
+        catch (Exception ex)
+        {
+            // The draft stays in the input so the text is not lost
+            sendError = $"Could not send the message: {ex.Message}";
+            Console.WriteLine($"Error sending message: {ex.Message}");
+        }
+        finally
+        {
+            isSending = false;
+        }
+    }
+
+    private static string FormatTime(DateTime createdAtUtc)
+    {
+        var local = DateTime.SpecifyKind(createdAtUtc, DateTimeKind.Utc).ToLocalTime();
+        return local.Date == DateTime.Today ? local.ToString("HH:mm") : local.ToString("dd.MM HH:mm");
+    }
+    
+    private static string FormatCategoryName(Category category) => category switch
+    {
+        Category.CategoryClothing => "Clothing",
+        Category.CategoryFootwear => "Footwear",
+        Category.CategoryElectronics => "Electronics",
+        Category.CategoryMakeup => "Makeup",
+        Category.CategoryJewelry => "Jewelry",
+        Category.CategoryHouseholdGoods => "Household Goods",
+        Category.CategoryPrivateServices => "Private Services",
+        Category.CategoryCuriosities => "Curiosities",
+        Category.CategoryPetSupplies => "Pet Supplies",
+        Category.CategoryGardening => "Gardening",
+        Category.CategoryOutdoorGoods => "Outdoor Goods",
+        _ => category.ToString()
+    };
+}
