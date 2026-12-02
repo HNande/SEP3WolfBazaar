@@ -73,7 +73,6 @@ public class ConversationDAO {
         return conversationRepository.findSummariesForMember(memberId).stream()
                 .map(conversation -> new ConversationSummaryDataDTO(
                         conversation.getConversationId(),
-                        conversation.getId(),
                         conversation.getItemListing().getItemId(),
                         conversation.getItemListing().getItemName(),
                         conversation.getOwner().getMemberId(),
