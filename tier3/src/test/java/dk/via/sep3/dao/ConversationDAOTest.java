@@ -44,7 +44,7 @@ class ConversationDAOTest {
     }
 
     @Test
-    void addConversationChecksEntitiesAndMapsSavedConversation() {
+    void one_addConversationMapsSavedConversation() {
         Member owner = member(2);
         Member sender = member(3);
         ItemListing listing = listing(4, 2, "Coat");
@@ -68,27 +68,43 @@ class ConversationDAOTest {
     }
 
     @Test
-    void addConversationRejectsMissingEntitiesWrongOwnerAndSameParticipant() {
+    void exceptional_addConversationRejectsMissingOwner() {
         when(memberRepository.findById(2)).thenReturn(Optional.empty());
         assertThrows(NoSuchElementException.class, () -> dao.addConversation(2, 3, 4));
+    }
 
+    @Test
+    void exceptional_addConversationRejectsMissingSender() {
         when(memberRepository.findById(2)).thenReturn(Optional.of(member(2)));
         when(memberRepository.findById(3)).thenReturn(Optional.empty());
         assertThrows(NoSuchElementException.class, () -> dao.addConversation(2, 3, 4));
+    }
 
+    @Test
+    void exceptional_addConversationRejectsMissingListing() {
+        when(memberRepository.findById(2)).thenReturn(Optional.of(member(2)));
         when(memberRepository.findById(3)).thenReturn(Optional.of(member(3)));
         when(itemListingRepository.findById(4)).thenReturn(Optional.empty());
         assertThrows(NoSuchElementException.class, () -> dao.addConversation(2, 3, 4));
+    }
 
+    @Test
+    void boundary_addConversationRejectsListingOwnedByAnotherMember() {
+        when(memberRepository.findById(2)).thenReturn(Optional.of(member(2)));
+        when(memberRepository.findById(3)).thenReturn(Optional.of(member(3)));
         when(itemListingRepository.findById(4)).thenReturn(Optional.of(listing(4, 9, "Coat")));
         assertThrows(IllegalArgumentException.class, () -> dao.addConversation(2, 3, 4));
+    }
 
+    @Test
+    void boundary_addConversationRejectsSameOwnerAndSender() {
+        when(memberRepository.findById(2)).thenReturn(Optional.of(member(2)));
         when(itemListingRepository.findById(4)).thenReturn(Optional.of(listing(4, 2, "Coat")));
         assertThrows(IllegalArgumentException.class, () -> dao.addConversation(2, 2, 4));
     }
 
     @Test
-    void getConversationMapsMessagesAndMissingConversationRemainsEmpty() {
+    void one_getConversationMapsMessages() {
         Conversation conversation = conversation(12, member(2), member(3), listing(4, 2, "Coat"));
         ConversationMessage message = new ConversationMessage(member(3), "Hello");
         message.setMessageId(8);
@@ -99,15 +115,22 @@ class ConversationDAOTest {
         assertEquals(new ConversationDataDTO(12,
                         List.of(new MessageDataDTO(8, 12, 3, "Hello", Instant.EPOCH))),
                 dao.getConversation(12).orElseThrow());
+    }
+
+    @Test
+    void zero_getConversationReturnsEmptyWhenMissing() {
         when(conversationRepository.findWithMessagesById(99)).thenReturn(Optional.empty());
         assertEquals(Optional.empty(), dao.getConversation(99));
     }
 
     @Test
-    void removeConversationReturnsFalseWhenMissingAndDeletesWhenPresent() {
+    void zero_removeConversationReturnsFalseWhenMissing() {
         when(conversationRepository.findById(1)).thenReturn(Optional.empty());
         assertFalse(dao.removeConversation(1));
+    }
 
+    @Test
+    void one_removeConversationDeletesExistingConversation() {
         Conversation conversation = conversation(2, member(3), member(4), listing(5, 3, "Table"));
         when(conversationRepository.findById(2)).thenReturn(Optional.of(conversation));
         assertTrue(dao.removeConversation(2));
@@ -115,7 +138,7 @@ class ConversationDAOTest {
     }
 
     @Test
-    void getConversationSummaryListMapsItemOwnerAndSender() {
+    void one_getConversationSummaryListMapsItemOwnerAndSender() {
         Conversation conversation = conversation(12, member(2), member(3), listing(4, 2, "Coat"));
         when(conversationRepository.findSummariesForMember(2)).thenReturn(List.of(conversation));
 
@@ -124,7 +147,26 @@ class ConversationDAOTest {
     }
 
     @Test
-    void addMessageRequiresParticipantAndPersistsLinkedMessage() {
+    void zero_getConversationSummaryListReturnsEmptyWhenNoConversationsExist() {
+        when(conversationRepository.findSummariesForMember(2)).thenReturn(List.of());
+
+        assertEquals(List.of(), dao.getConversationSummaryList(2));
+    }
+
+    @Test
+    void many_getConversationSummaryListMapsEveryConversation() {
+        when(conversationRepository.findSummariesForMember(2)).thenReturn(List.of(
+                conversation(12, member(2), member(3), listing(4, 2, "Coat")),
+                conversation(13, member(2), member(4), listing(5, 2, "Table"))));
+
+        assertEquals(List.of(
+                        new ConversationSummaryDataDTO(12, 4, "Coat", 2, 3),
+                        new ConversationSummaryDataDTO(13, 5, "Table", 2, 4)),
+                dao.getConversationSummaryList(2));
+    }
+
+    @Test
+    void one_addMessagePersistsLinkedMessageForParticipant() {
         Member owner = member(2);
         Member sender = member(3);
         Conversation conversation = conversation(12, owner, sender, listing(4, 2, "Coat"));
@@ -144,7 +186,7 @@ class ConversationDAOTest {
     }
 
     @Test
-    void addMessageReturnsTheStoredCopyFromTheSavedConversation() {
+    void one_addMessageReturnsStoredMessageFromSavedConversation() {
         Member owner = member(2);
         Member sender = member(3);
         Conversation conversation = conversation(12, owner, sender, listing(4, 2, "Coat"));
@@ -165,15 +207,23 @@ class ConversationDAOTest {
     }
 
     @Test
-    void addMessageRejectsMissingConversationMemberAndNonParticipant() {
+    void exceptional_addMessageRejectsMissingConversation() {
         when(conversationRepository.findById(12)).thenReturn(Optional.empty());
         assertThrows(NoSuchElementException.class, () -> dao.addMessage(12, 3, "Hello"));
+    }
 
+    @Test
+    void exceptional_addMessageRejectsMissingMember() {
         Conversation conversation = conversation(12, member(2), member(3), listing(4, 2, "Coat"));
         when(conversationRepository.findById(12)).thenReturn(Optional.of(conversation));
         when(memberRepository.findById(4)).thenReturn(Optional.empty());
         assertThrows(NoSuchElementException.class, () -> dao.addMessage(12, 4, "Hello"));
+    }
 
+    @Test
+    void boundary_addMessageRejectsNonParticipant() {
+        Conversation conversation = conversation(12, member(2), member(3), listing(4, 2, "Coat"));
+        when(conversationRepository.findById(12)).thenReturn(Optional.of(conversation));
         when(memberRepository.findById(4)).thenReturn(Optional.of(member(4)));
         assertThrows(IllegalArgumentException.class, () -> dao.addMessage(12, 4, "Hello"));
     }

@@ -42,7 +42,7 @@ class ConversationServiceTest {
     }
 
     @Test
-    void addConversation_buildsRequestAndMapsResponse() {
+    void one_addConversationBuildsRequestAndMapsResponse() {
         Conversation conversation = Conversation.newBuilder().setId(11).build();
         when(client.addConversation(any(AddConversationRequest.class))).thenReturn(conversation);
 
@@ -57,7 +57,7 @@ class ConversationServiceTest {
     }
 
     @Test
-    void getConversation_mapsMessagesAndTimestamp() {
+    void one_getConversationMapsMessagesAndTimestamp() {
         Message message = Message.newBuilder()
                 .setId(7)
                 .setConversationId(11)
@@ -76,7 +76,7 @@ class ConversationServiceTest {
     }
 
     @Test
-    void getConversationSummaryList_mapsSummariesWithMemberNames() {
+    void one_getConversationSummaryMapsMembersNames() {
         when(client.getConversationSummaryList(3)).thenReturn(List.of(summary(11, 4, "Vintage coat", 2, 3)));
         when(memberClient.getMember(2)).thenReturn(Optional.of(memberResponse(2, "Owner")));
         when(memberClient.getMember(3)).thenReturn(Optional.of(memberResponse(3, "Buyer")));
@@ -88,7 +88,7 @@ class ConversationServiceTest {
     }
 
     @Test
-    void getConversationSummaryList_looksUpEachMemberOnlyOnce() {
+    void many_getConversationSummaryLooksUpEachMemberOnlyOnce() {
         when(client.getConversationSummaryList(3)).thenReturn(List.of(
                 summary(11, 4, "Vintage coat", 2, 3),
                 summary(12, 5, "Old camera", 2, 3)));
@@ -103,7 +103,7 @@ class ConversationServiceTest {
     }
 
     @Test
-    void getConversationSummaryList_unknownMember_fallsBackToUserId() {
+    void boundary_unknownMemberFallsBackToUserId() {
         when(client.getConversationSummaryList(3)).thenReturn(List.of(summary(11, 4, "Vintage coat", 2, 3)));
         when(memberClient.getMember(2)).thenReturn(Optional.empty());
         when(memberClient.getMember(3)).thenReturn(Optional.of(memberResponse(3, "Buyer")));
@@ -115,7 +115,7 @@ class ConversationServiceTest {
     }
 
     @Test
-    void getConversationSummaryList_memberLookupFails_stillReturnsTheList() {
+    void exceptional_memberLookupFailureFallsBackToUserId() {
         when(client.getConversationSummaryList(3)).thenReturn(List.of(summary(11, 4, "Vintage coat", 2, 3)));
         when(memberClient.getMember(2)).thenThrow(new UpstreamException("Tier 3 is down", null));
         when(memberClient.getMember(3)).thenReturn(Optional.of(memberResponse(3, "Buyer")));
@@ -128,7 +128,7 @@ class ConversationServiceTest {
     }
 
     @Test
-    void getOrCreateConversation_existingChat_isReturnedWithoutCreatingANewOne() {
+    void one_getOrCreateConversationReturnsExistingChat() {
         when(client.getConversationSummaryList(3)).thenReturn(List.of(summary(11, 4, "Vintage coat", 2, 3)));
         when(memberClient.getMember(2)).thenReturn(Optional.of(memberResponse(2, "Owner")));
         when(memberClient.getMember(3)).thenReturn(Optional.of(memberResponse(3, "Buyer")));
@@ -140,7 +140,7 @@ class ConversationServiceTest {
     }
 
     @Test
-    void getOrCreateConversation_noChatForThisItem_createsOneAndReturnsItsSummary() {
+    void zero_getOrCreateConversationCreatesMissingItemChat() {
         ConversationSummary created = summary(12, 4, "Vintage coat", 2, 3);
         // The first list has only a chat about another item, the second one already contains the new chat
         when(client.getConversationSummaryList(3)).thenReturn(
@@ -162,7 +162,7 @@ class ConversationServiceTest {
     }
 
     @Test
-    void getOrCreateConversation_createdChatMissingFromList_throwsUpstreamException() {
+    void exceptional_createdChatMissingFromListThrowsUpstreamException() {
         when(client.getConversationSummaryList(3)).thenReturn(List.of());
         when(client.addConversation(any(AddConversationRequest.class)))
                 .thenReturn(Conversation.newBuilder().setId(12).build());
@@ -171,13 +171,13 @@ class ConversationServiceTest {
     }
 
     @Test
-    void getOrCreateConversation_ownItem_isRejected() {
+    void boundary_getOrCreateConversationRejectsOwnItem() {
         assertThrows(InvalidRequestException.class, () -> service.getOrCreateConversation(4, 2, 2));
         verifyNoInteractions(client, memberClient);
     }
 
     @Test
-    void getOrCreateConversation_nonPositiveIds_areRejected() {
+    void boundary_getOrCreateConversationRejectsNonPositiveIds() {
         assertThrows(InvalidRequestException.class, () -> service.getOrCreateConversation(0, 2, 3));
         assertThrows(InvalidRequestException.class, () -> service.getOrCreateConversation(4, 0, 3));
         assertThrows(InvalidRequestException.class, () -> service.getOrCreateConversation(4, 2, 0));
@@ -185,7 +185,7 @@ class ConversationServiceTest {
     }
 
     @Test
-    void addMessage_buildsRequestAndMapsResponse() {
+    void one_addMessageBuildsRequestAndMapsResponse() {
         Message message = Message.newBuilder()
                 .setId(7)
                 .setConversationId(11)
@@ -206,14 +206,14 @@ class ConversationServiceTest {
     }
 
     @Test
-    void getConversation_missingId_throwsNotFound() {
+    void zero_getConversationMissingIdThrowsNotFound() {
         when(client.getConversation(11)).thenReturn(Optional.empty());
 
         assertThrows(NoSuchElementException.class, () -> service.getConversation(11));
     }
 
     @Test
-    void removeConversation_returnsClientResult() {
+    void one_removeConversationReturnsClientResult() {
         when(client.removeConversation(11)).thenReturn(true);
 
         assertTrue(service.removeConversation(11));
@@ -221,21 +221,51 @@ class ConversationServiceTest {
     }
 
     @Test
-    void allOperationsRejectNonPositiveIdsBeforeCallingClient() {
+    void boundary_addConversationRejectsNonPositiveIdsBeforeCallingClient() {
         assertThrows(InvalidRequestException.class, () -> service.addConversation(0, 3, 4));
         assertThrows(InvalidRequestException.class, () -> service.addConversation(2, 0, 4));
         assertThrows(InvalidRequestException.class, () -> service.addConversation(2, 3, 0));
-        assertThrows(InvalidRequestException.class, () -> service.getConversation(0));
-        assertThrows(InvalidRequestException.class, () -> service.removeConversation(0));
-        assertThrows(InvalidRequestException.class, () -> service.getConversationSummaryList(0));
-        assertThrows(InvalidRequestException.class, () -> service.addMessage(0, 3, "Hello"));
-        assertThrows(InvalidRequestException.class, () -> service.addMessage(11, 0, "Hello"));
-        assertThrows(InvalidRequestException.class, () -> service.addMessage(11, 3, null));
         verifyNoInteractions(client, memberClient);
     }
 
     @Test
-    void addMessage_blankContent_isRejected() {
+    void boundary_getConversationRejectsNonPositiveIdBeforeCallingClient() {
+        assertThrows(InvalidRequestException.class, () -> service.getConversation(0));
+        verifyNoInteractions(client, memberClient);
+    }
+
+    @Test
+    void boundary_removeConversationRejectsNonPositiveIdBeforeCallingClient() {
+        assertThrows(InvalidRequestException.class, () -> service.removeConversation(0));
+        verifyNoInteractions(client, memberClient);
+    }
+
+    @Test
+    void boundary_getConversationSummaryRejectsNonPositiveMemberIdBeforeCallingClient() {
+        assertThrows(InvalidRequestException.class, () -> service.getConversationSummaryList(0));
+        verifyNoInteractions(client, memberClient);
+    }
+
+    @Test
+    void boundary_addMessageRejectsNonPositiveConversationIdBeforeCallingClient() {
+        assertThrows(InvalidRequestException.class, () -> service.addMessage(0, 3, "Hello"));
+        verifyNoInteractions(client, memberClient);
+    }
+
+    @Test
+    void boundary_addMessageRejectsNonPositiveSenderIdBeforeCallingClient() {
+        assertThrows(InvalidRequestException.class, () -> service.addMessage(11, 0, "Hello"));
+        verifyNoInteractions(client, memberClient);
+    }
+
+    @Test
+    void interface_addMessageRejectsNullContentBeforeCallingClient() {
+        assertThrows(InvalidRequestException.class, () -> service.addMessage(11, 3, null));
+        verifyNoInteractions(client);
+    }
+
+    @Test
+    void boundary_addMessageRejectsBlankContent() {
         assertThrows(InvalidRequestException.class, () -> service.addMessage(11, 3, " "));
         verifyNoInteractions(client);
     }

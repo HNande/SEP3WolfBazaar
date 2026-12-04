@@ -58,7 +58,7 @@ class ItemListingDAOTest {
     }
 
     @Test
-    void getItemsUsesNextItemIdAndReturnsNextTokenWhenMoreResultsExist() {
+    void many_getItemsReturnsPageAndNextTokenWhenMoreResultsExist() {
         when(listingRepository.findByItemIdGreaterThanOrderByItemIdAsc(5, PageRequest.of(0, 3)))
                 .thenReturn(List.of(listing(6), listing(7), listing(8)));
 
@@ -70,7 +70,7 @@ class ItemListingDAOTest {
     }
 
     @Test
-    void getItemsUsesDefaultSizeAndReturnsEmptyTokenOnLastPage() {
+    void one_getItemsUsesDefaultSizeAndReturnsEmptyTokenOnLastPage() {
         when(listingRepository.findByItemIdGreaterThanOrderByItemIdAsc(0, PageRequest.of(0, 51)))
                 .thenReturn(List.of(listing(1)));
 
@@ -81,13 +81,24 @@ class ItemListingDAOTest {
     }
 
     @Test
-    void getItemsRejectsInvalidPageTokenBeforeRepositoryCall() {
+    void zero_getItemsReturnsEmptyPageWhenNoRowsExist() {
+        when(listingRepository.findByItemIdGreaterThanOrderByItemIdAsc(0, PageRequest.of(0, 51)))
+                .thenReturn(List.of());
+
+        ItemListingDAO.ItemListingPage page = dao.getItems(0, null);
+
+        assertEquals(List.of(), page.items());
+        assertEquals("", page.nextPageToken());
+    }
+
+    @Test
+    void interface_getItemsRejectsInvalidPageTokenBeforeRepositoryCall() {
         assertThrows(IllegalArgumentException.class, () -> dao.getItems(10, "next"));
         verifyNoInteractions(listingRepository);
     }
 
     @Test
-    void addNewItemStoresOriginalAndThumbnailAndResolvesCategories() throws Exception {
+    void one_addNewItemStoresImageAndResolvesCategories() throws Exception {
         byte[] imageBytes = TestImages.png(4, 3);
         ItemListingDataDTO dto = new ItemListingDataDTO("Coat", "Warm", 20,
                 List.of(new ImageDataDTO("coat.png", "PNG", 4, 3, imageBytes)),
@@ -119,11 +130,15 @@ class ItemListingDAOTest {
     }
 
     @Test
-    void addNewItemRejectsMissingImageDataAndIncompleteCategoryCatalogue() {
+    void exceptional_addNewItemRejectsMissingImageData() {
         ItemListingDataDTO emptyImage = new ItemListingDataDTO("Coat", "Warm", 20,
                 List.of(new ImageDataDTO("coat.png", "PNG", 1, 1, new byte[0])), 2, List.of());
         assertThrows(IllegalArgumentException.class, () -> dao.addNewItemListing(emptyImage));
+        verifyNoInteractions(listingRepository);
+    }
 
+    @Test
+    void exceptional_addNewItemRejectsIncompleteCategoryCatalogue() {
         ItemListingDataDTO incompleteCategories = new ItemListingDataDTO("Coat", "Warm", 20,
                 List.of(new ImageDataDTO("coat.png", "PNG", 1, 1, TestImages.png(1, 1))),
                 2, List.of("CLOTHING"));
@@ -133,7 +148,7 @@ class ItemListingDAOTest {
     }
 
     @Test
-    void addNewItemRejectsUnknownOwner() {
+    void exceptional_addNewItemRejectsUnknownOwner() {
         when(memberRepository.findById(999)).thenReturn(Optional.empty());
         ItemListingDataDTO dto = new ItemListingDataDTO("Coat", "Warm", 20,
                 List.of(), 999, List.of());
@@ -144,7 +159,7 @@ class ItemListingDAOTest {
     }
 
     @Test
-    void removeItemDeletesListingAndItsImageFiles() throws Exception {
+    void one_removeItemDeletesListingAndItsImageFiles() throws Exception {
         Path original = Files.write(imageDirectory.resolve("original.png"), new byte[]{1});
         Path thumbnail = Files.write(imageDirectory.resolve("thumbnail.png"), new byte[]{2});
         ItemListing listing = listing(12);
@@ -161,14 +176,14 @@ class ItemListingDAOTest {
     }
 
     @Test
-    void removeItemReturnsFalseWhenNotFound() {
+    void zero_removeItemReturnsFalseWhenNotFound() {
         when(listingRepository.findById(99)).thenReturn(Optional.empty());
 
         assertFalse(dao.removeItemListing(99));
     }
 
     @Test
-    void updateReplacesPicturesAndKeepsBlankFieldsUnchanged() throws Exception {
+    void boundary_updateReplacesPicturesAndKeepsBlankFieldsUnchanged() throws Exception {
         Path original = Files.write(imageDirectory.resolve("old.png"), new byte[]{1});
         Path oldThumbnail = Files.write(imageDirectory.resolve("old_thumb.png"), new byte[]{2});
         ItemListing listing = listing(12);
@@ -196,10 +211,13 @@ class ItemListingDAOTest {
     }
 
     @Test
-    void updateReturnsFalseWhenListingDoesNotExistAndRejectsUnreadableImage() {
+    void zero_updateReturnsFalseWhenListingDoesNotExist() {
         when(listingRepository.findById(12)).thenReturn(Optional.empty());
         assertFalse(dao.updateItemListing(new UpdateItemListingDataDTO(12, "Coat", "Warm", 20, null, null)));
+    }
 
+    @Test
+    void exceptional_updateRejectsUnreadableImage() {
         ItemListing listing = listing(12);
         when(listingRepository.findById(12)).thenReturn(Optional.of(listing));
         UpdateItemListingDataDTO invalidImage = new UpdateItemListingDataDTO(12, "Coat", "Warm", 20,
