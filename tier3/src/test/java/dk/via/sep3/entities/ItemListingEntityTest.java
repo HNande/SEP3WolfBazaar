@@ -9,7 +9,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class ItemListingEntityTest {
 
     @Test
-    void constructorSetsFieldsAndStartsWithNoPicturesOrCategories() {
+    void zero_constructorStartsWithNoPicturesOrCategories() {
         Member owner = member(4);
         ItemListing listing = new ItemListing("Coat", "Warm", 250, owner);
 
@@ -23,7 +23,7 @@ class ItemListingEntityTest {
     }
 
     @Test
-    void addPictureLinksBothSides() {
+    void one_addPictureLinksBothSides() {
         ItemListing listing = new ItemListing();
         ItemPicture picture = new ItemPicture("a.png", ImageFileType.PNG, "/tmp/a.png");
 
@@ -34,7 +34,7 @@ class ItemListingEntityTest {
     }
 
     @Test
-    void removePictureUnlinksBothSides() {
+    void boundary_removePictureUnlinksBothSides() {
         ItemListing listing = new ItemListing();
         ItemPicture picture = new ItemPicture("a.png", ImageFileType.PNG, "/tmp/a.png");
         listing.addPicture(picture);
@@ -46,7 +46,7 @@ class ItemListingEntityTest {
     }
 
     @Test
-    void onCreateDefaultsListDateToToday() {
+    void boundary_onCreateDefaultsListDateToToday() {
         ItemListing listing = new ItemListing();
 
         listing.onCreate();
@@ -55,7 +55,7 @@ class ItemListingEntityTest {
     }
 
     @Test
-    void onCreateKeepsAnExplicitListDate() {
+    void boundary_onCreateKeepsAnExplicitListDate() {
         ItemListing listing = new ItemListing();
         LocalDate date = LocalDate.of(2024, 5, 6);
         listing.setListDate(date);

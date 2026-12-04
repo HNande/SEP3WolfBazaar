@@ -50,7 +50,7 @@ class MemberGrpcClientTest {
 
         @Test
         @DisplayName("adds member with minimal request")
-        void zero_minimalRequest_succeeds() {
+        void interface_emptyRequest_isAcceptedByGrpcClient() {
             AddMemberRequest minimal = AddMemberRequest.newBuilder().build();
             Member member = Member.newBuilder().setId(1).build();
             MemberResponse response = MemberResponse.newBuilder().setMember(member).build();
@@ -218,7 +218,7 @@ class MemberGrpcClientTest {
 
         @Test
         @DisplayName("returns the response for valid credentials")
-        void validCredentials_returnResponse() {
+        void one_validCredentials_returnsResponse() {
             MemberResponse expected = MemberResponse.newBuilder()
                     .setMember(Member.newBuilder().setId(4).setMemberName("alice").build())
                     .build();
@@ -230,21 +230,25 @@ class MemberGrpcClientTest {
 
         @Test
         @DisplayName("returns empty when credentials are not found")
-        void wrongCredentials_returnEmpty() {
+        void zero_wrongCredentials_returnsEmpty() {
             when(stub.login(request)).thenThrow(new StatusRuntimeException(Status.NOT_FOUND));
 
             assertTrue(client.login(request).isEmpty());
         }
 
         @Test
-        @DisplayName("translates invalid arguments and upstream errors")
-        void errors_areTranslated() {
+        @DisplayName("translates invalid arguments")
+        void exceptional_invalidArgument_isTranslated() {
             doThrow(new StatusRuntimeException(Status.INVALID_ARGUMENT.withDescription("Password is invalid")))
                     .when(stub).login(request);
             InvalidRequestException invalid = assertThrows(InvalidRequestException.class,
                     () -> client.login(request));
             assertEquals("Password is invalid", invalid.getMessage());
+        }
 
+        @Test
+        @DisplayName("translates upstream errors")
+        void exceptional_unavailable_isTranslated() {
             doThrow(new StatusRuntimeException(Status.UNAVAILABLE)).when(stub).login(request);
             assertThrows(UpstreamException.class, () -> client.login(request));
         }

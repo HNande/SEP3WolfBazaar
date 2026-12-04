@@ -18,7 +18,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class ConversationEntityTest {
 
     @Test
-    void conversationIdIsGeneratedByTheDatabase() throws NoSuchFieldException {
+    void interface_conversationIdIsGeneratedByTheDatabase() throws NoSuchFieldException {
         Field id = Conversation.class.getDeclaredField("conversationId");
 
         assertNotNull(id.getAnnotation(Id.class));
@@ -26,7 +26,7 @@ class ConversationEntityTest {
     }
 
     @Test
-    void listingAndNonOwnerParticipantIdentifyOneConversation() {
+    void boundary_databaseConstraintPreventsDuplicateItemSenderConversations() {
         Table table = Conversation.class.getAnnotation(Table.class);
 
         assertTrue(Arrays.stream(table.uniqueConstraints())
@@ -35,7 +35,7 @@ class ConversationEntityTest {
     }
 
     @Test
-    void messageTimestampIsTruncatedToMinutesBeforePersistence() {
+    void boundary_messageTimestampIsTruncatedToMinutesBeforePersistence() {
         ConversationMessage message = new ConversationMessage();
         message.setCreatedAt(Instant.parse("2025-01-02T03:04:59.987654321Z"));
 
@@ -45,7 +45,7 @@ class ConversationEntityTest {
     }
 
     @Test
-    void generatedMessageTimestampHasMinutePrecision() {
+    void one_generatedMessageTimestampHasMinutePrecision() {
         ConversationMessage message = new ConversationMessage();
 
         message.onCreate();

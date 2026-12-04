@@ -30,7 +30,7 @@ class ItemListingDataMapperTest {
     Path tempDirectory;
 
     @Test
-    void mapsAddAndUpdateRequestsToDomainDtos() {
+    void one_mapsAddRequestToDomainDto() {
         byte[] imageBytes = TestImages.png(2, 3);
         var image = dk.via.sep3.generated.Image.newBuilder()
                 .setName("coat.png")
@@ -57,7 +57,18 @@ class ItemListingDataMapperTest {
         assertEquals("coat.png", addDto.images().get(0).name());
         assertEquals("PNG", addDto.images().get(0).filetype());
         assertArrayEquals(imageBytes, addDto.images().get(0).data());
+    }
 
+    @Test
+    void one_mapsUpdateRequestToDomainDto() {
+        byte[] imageBytes = TestImages.png(2, 3);
+        var image = dk.via.sep3.generated.Image.newBuilder()
+                .setName("coat.png")
+                .setFiletype(dk.via.sep3.generated.ImageFileType.PNG)
+                .setWidth(2)
+                .setHeight(3)
+                .setData(ByteString.copyFrom(imageBytes))
+                .build();
         var updateRequest = dk.via.sep3.generated.UpdateItemListingRequest.newBuilder()
                 .setItemId(9)
                 .setItemName("Updated coat")
@@ -75,7 +86,7 @@ class ItemListingDataMapperTest {
     }
 
     @Test
-    void mapsEntityResponseAndReadsImageBytesAndDimensions() throws Exception {
+    void one_mapsEntityResponseAndReadsImageBytesAndDimensions() throws Exception {
         byte[] imageBytes = TestImages.png(3, 5);
         Path imagePath = tempDirectory.resolve("coat.png");
         Files.write(imagePath, imageBytes);
@@ -100,7 +111,7 @@ class ItemListingDataMapperTest {
     }
 
     @Test
-    void mapsListingSummaryAndThumbnailToProtobuf() {
+    void one_mapsListingResponseToProtobuf() {
         ItemListingResponseDTO response = new ItemListingResponseDTO(
                 7, null, null, 30, List.of(new ImageDataDTO("x.jpg", "jpeg", 2, 4, new byte[]{1, 2})),
                 List.of(dk.via.sep3.generated.Category.ELECTRONICS), 2024, 6, 8, 3);
@@ -115,6 +126,10 @@ class ItemListingDataMapperTest {
         assertEquals(dk.via.sep3.generated.ImageFileType.JPEG, proto.getImages(0).getFiletype());
         assertArrayEquals(new byte[]{1, 2}, proto.getImages(0).getData().toByteArray());
 
+    }
+
+    @Test
+    void one_mapsSummaryToProtobuf() {
         var summary = ItemListingDataMapper.toProtoSummary(
                 new ItemSummaryDataDTO(7, null, null, 30, LocalDate.of(2024, 6, 8), 3));
         assertEquals("", summary.getItemName());
@@ -124,6 +139,10 @@ class ItemListingDataMapperTest {
         assertEquals(6, summary.getDate().getMonth());
         assertEquals(8, summary.getDate().getDay());
 
+    }
+
+    @Test
+    void one_mapsThumbnailToProtobuf() {
         var thumbnail = ItemListingDataMapper.toProtoThumbnail(
                 new ThumbnailDataDTO(7, ImageFileType.PNG, 2, 4, new byte[]{3}));
         assertEquals(7, thumbnail.getItemId());
@@ -132,7 +151,7 @@ class ItemListingDataMapperTest {
     }
 
     @Test
-    void mapsUnknownStoredCategoriesToNoProtoCategory() {
+    void boundary_mapsUnknownStoredCategoriesToNoProtoCategory() {
         ItemListing listing = new ItemListing("Coat", "Warm", 20, member(4));
         listing.setListDate(LocalDate.now());
         listing.getCategories().add(new Category("invalid"));

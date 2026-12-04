@@ -47,7 +47,7 @@ class ItemListingControllerTest {
     }
 
     @Test
-    void getSummariesPassesNormalizedCriteriaAndDefaults() throws Exception {
+    void one_getSummariesPassesNormalizedCriteriaAndDefaults() throws Exception {
         when(service.getItemSummaries(any(ItemSearchCriteriaDTO.class))).thenReturn(List.of(
                 new ItemSummaryResponseDTO(3, "Coat", "Warm", 20, 2025, 1, 2, 7)));
 
@@ -63,29 +63,56 @@ class ItemListingControllerTest {
     }
 
     @Test
-    void getThumbnailsReturnsDataAndRequiresIds() throws Exception {
+    void zero_getSummariesReturnsEmptyList() throws Exception {
+        when(service.getItemSummaries(any(ItemSearchCriteriaDTO.class))).thenReturn(List.of());
+
+        mvc.perform(get("/api/item"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$").isEmpty());
+    }
+
+    @Test
+    void many_getSummariesReturnsEveryItem() throws Exception {
+        when(service.getItemSummaries(any(ItemSearchCriteriaDTO.class))).thenReturn(List.of(
+                new ItemSummaryResponseDTO(3, "Coat", "Warm", 20, 2025, 1, 2, 7),
+                new ItemSummaryResponseDTO(4, "Table", "Wooden", 35, 2025, 1, 3, 8)));
+
+        mvc.perform(get("/api/item"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[1].id").value(4));
+    }
+
+    @Test
+    void many_getThumbnailsPassesIdsToService() throws Exception {
         mvc.perform(get("/api/item/thumbnails").param("ids", "2", "3"))
                 .andExpect(status().isOk());
 
         verify(service).getThumbnails(List.of(2, 3));
+    }
+
+    @Test
+    void boundary_getThumbnailsRequiresIds() throws Exception {
         mvc.perform(get("/api/item/thumbnails"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message").value("Missing required parameter 'ids'"));
     }
 
     @Test
-    void createAndUpdateValidateListingBodyAndReturnExpectedStatuses() throws Exception {
+    void one_createValidListingReturnsCreated() throws Exception {
         mvc.perform(post("/api/item").contentType(MediaType.APPLICATION_JSON).content(validItemBody()))
                 .andExpect(status().isCreated());
         verify(service).addItem(any(ItemListingJsonDTO.class));
+    }
 
+    @Test
+    void one_updateValidListingReturnsNoContent() throws Exception {
         mvc.perform(put("/api/item/12").contentType(MediaType.APPLICATION_JSON).content(validItemBody()))
                 .andExpect(status().isNoContent());
         verify(service).updateItem(org.mockito.ArgumentMatchers.eq(12), any(ItemListingJsonDTO.class));
     }
 
     @Test
-    void createRejectsInvalidPriceBeforeCallingService() throws Exception {
+    void boundary_createRejectsNegativePriceBeforeCallingService() throws Exception {
         String invalid = validItemBody().replace("\"price\":0", "\"price\":-1");
 
         mvc.perform(post("/api/item").contentType(MediaType.APPLICATION_JSON).content(invalid))
@@ -96,7 +123,7 @@ class ItemListingControllerTest {
     }
 
     @Test
-    void createValidatesNestedImageFields() throws Exception {
+    void interface_createValidatesNestedImageFields() throws Exception {
         String invalidImage = validItemBody().replace("\"width\":2", "\"width\":0");
 
         mvc.perform(post("/api/item").contentType(MediaType.APPLICATION_JSON).content(invalidImage))
@@ -108,7 +135,7 @@ class ItemListingControllerTest {
     }
 
     @Test
-    void getDeleteAndUpdateDelegateAndMapNotFound() throws Exception {
+    void one_getListingDelegatesAndMapsResponse() throws Exception {
         when(service.getItemById(12)).thenReturn(new ItemListingResponseDTO(
                 12, "Winter Coat", "Warm and waterproof", 25, List.of(), List.of(), 2025, 4, 9, 7));
         mvc.perform(get("/api/item/12"))
@@ -116,10 +143,16 @@ class ItemListingControllerTest {
                 .andExpect(jsonPath("$.id").value(12))
                 .andExpect(jsonPath("$.itemName").value("Winter Coat"));
         verify(service).getItemById(12);
+    }
 
+    @Test
+    void one_deleteListingDelegatesAndReturnsNoContent() throws Exception {
         mvc.perform(delete("/api/item/12")).andExpect(status().isNoContent());
         verify(service).removeItem(12);
+    }
 
+    @Test
+    void zero_getMissingListingMapsNotFound() throws Exception {
         when(service.getItemById(99)).thenThrow(new NoSuchElementException("Item 99 not found"));
         mvc.perform(get("/api/item/99"))
                 .andExpect(status().isNotFound())
@@ -127,13 +160,16 @@ class ItemListingControllerTest {
     }
 
     @Test
-    void serviceErrorsBecomeBadRequestAndGatewayResponses() throws Exception {
+    void exceptional_invalidServiceRequestBecomesBadRequest() throws Exception {
         when(service.getItemSummaries(any(ItemSearchCriteriaDTO.class)))
                 .thenThrow(new InvalidRequestException("Counter must be at least 1"));
         mvc.perform(get("/api/item").param("counter", "0"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message").value("Counter must be at least 1"));
+    }
 
+    @Test
+    void exceptional_upstreamFailureBecomesGatewayResponse() throws Exception {
         when(service.getItemById(50)).thenThrow(new UpstreamException("Tier 3 unavailable", null));
         mvc.perform(get("/api/item/50"))
                 .andExpect(status().isBadGateway())
@@ -141,7 +177,7 @@ class ItemListingControllerTest {
     }
 
     @Test
-    void invalidPathParameterIsReportedAsBadRequest() throws Exception {
+    void interface_invalidPathParameterIsReportedAsBadRequest() throws Exception {
         mvc.perform(get("/api/item/not-an-id"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message").value("Invalid value for parameter 'id'"));

@@ -24,7 +24,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 class ItemListingMapperTest {
 
     @Test
-    void toRequestMapsListingAndImageFields() {
+    void one_toRequestMapsListingAndImageFields() {
         ItemListingJsonDTO dto = new ItemListingJsonDTO("Winter Coat", "Warm and waterproof", 25,
                 List.of(Category.CLOTHING),
                 List.of(new ImageJsonDTO("coat.jpg", ImageFileType.JPG, 10, 8, new byte[]{4, 5})), 7);
@@ -45,7 +45,18 @@ class ItemListingMapperTest {
     }
 
     @Test
-    void toUpdateRequestIncludesListingIdAndImages() {
+    void zero_toRequestMapsEmptyCategoriesAndImages() {
+        ItemListingJsonDTO dto = new ItemListingJsonDTO("Winter Coat", "Warm and waterproof", 25,
+                List.of(), List.of(), 7);
+
+        var request = ItemListingMapper.toRequest(dto);
+
+        assertEquals(List.of(), request.getCategoriesList());
+        assertEquals(List.of(), request.getImagesList());
+    }
+
+    @Test
+    void one_toUpdateRequestIncludesListingIdAndImages() {
         ItemListingJsonDTO dto = new ItemListingJsonDTO("Winter Coat", "Warm and waterproof", 25,
                 List.of(Category.CLOTHING),
                 List.of(new ImageJsonDTO("coat.jpg", ImageFileType.JPG, 10, 8, new byte[]{4})), 7);
@@ -60,7 +71,7 @@ class ItemListingMapperTest {
     }
 
     @Test
-    void toResponseMapsListingDateCategoriesAndImages() {
+    void one_toResponseMapsListingDateCategoriesAndImages() {
         ItemListing listing = ItemListing.newBuilder()
                 .setId(12)
                 .setItemName("Winter Coat")
@@ -93,16 +104,21 @@ class ItemListingMapperTest {
     }
 
     @Test
-    void summaryAndThumbnailResponsesNormalizeEmptyDescriptionAndCopyData() {
+    void boundary_summaryResponseNormalizesEmptyDescription() {
         ItemSummaryResponseDTO summary = ItemListingMapper.toSummaryResponse(ItemSummary.newBuilder()
                 .setId(3).setItemName("Table").setDescription("").setPrice(18).setOwnerId(2)
                 .setDate(Date.newBuilder().setYear(2025).setMonth(4).setDay(9)).build());
+
+        assertNull(summary.description());
+        assertEquals(new ItemSummaryResponseDTO(3, "Table", null, 18, 2025, 4, 9, 2), summary);
+    }
+
+    @Test
+    void one_thumbnailResponseCopiesData() {
         ThumbnailResponseDTO thumbnail = ItemListingMapper.toThumbnailResponse(ItemThumbnail.newBuilder()
                 .setItemId(3).setFiletype(ImageFileType.PNG).setWidth(2).setHeight(1)
                 .setData(ByteString.copyFrom(new byte[]{1, 2})).build());
 
-        assertNull(summary.description());
-        assertEquals(new ItemSummaryResponseDTO(3, "Table", null, 18, 2025, 4, 9, 2), summary);
         assertEquals(3, thumbnail.itemId());
         assertEquals(ImageFileType.PNG, thumbnail.filetype());
         assertArrayEquals(new byte[]{1, 2}, thumbnail.data());

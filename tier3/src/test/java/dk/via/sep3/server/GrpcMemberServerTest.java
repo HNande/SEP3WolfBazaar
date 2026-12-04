@@ -28,7 +28,7 @@ class GrpcMemberServerTest {
     }
 
     @Test
-    void addMemberMapsRequestAndCreatedMember() {
+    void one_addMemberMapsRequestAndCreatedMember() {
         Member member = member();
         when(service.addMember("Ada", "Lovelace", "ada", "secret", "ada@example.com"))
                 .thenReturn(Optional.of(member));
@@ -50,7 +50,7 @@ class GrpcMemberServerTest {
     }
 
     @Test
-    void duplicateUsernameReturnsAlreadyExists() {
+    void boundary_duplicateUsernameReturnsAlreadyExists() {
         when(service.addMember("Ada", "Lovelace", "ada", "secret", "ada@example.com"))
                 .thenReturn(Optional.empty());
         RecordingStreamObserver<dk.via.sep3.generated.MemberResponse> observer = new RecordingStreamObserver<>();
@@ -64,14 +64,17 @@ class GrpcMemberServerTest {
     }
 
     @Test
-    void loginReturnsMemberOrNotFoundForInvalidCredentials() {
+    void one_loginReturnsMemberForValidCredentials() {
         when(service.login("ada", "secret")).thenReturn(Optional.of(member()));
         RecordingStreamObserver<dk.via.sep3.generated.MemberResponse> signedIn = new RecordingStreamObserver<>();
         server.login(dk.via.sep3.generated.LoginRequest.newBuilder()
                 .setMemberName("ada").setPassword("secret").build(), signedIn);
         assertEquals("ada", signedIn.values().get(0).getMember().getMemberName());
         assertTrue(signedIn.completed());
+    }
 
+    @Test
+    void zero_loginReturnsNotFoundForInvalidCredentials() {
         when(service.login("ada", "wrong")).thenReturn(Optional.empty());
         RecordingStreamObserver<dk.via.sep3.generated.MemberResponse> rejected = new RecordingStreamObserver<>();
         server.login(dk.via.sep3.generated.LoginRequest.newBuilder()
@@ -80,7 +83,7 @@ class GrpcMemberServerTest {
     }
 
     @Test
-    void serviceFailureMapsToInternalStatus() {
+    void exceptional_serviceFailureMapsToInternalStatus() {
         when(service.login("ada", "secret")).thenThrow(new IllegalStateException("Database unavailable"));
         RecordingStreamObserver<dk.via.sep3.generated.MemberResponse> observer = new RecordingStreamObserver<>();
 

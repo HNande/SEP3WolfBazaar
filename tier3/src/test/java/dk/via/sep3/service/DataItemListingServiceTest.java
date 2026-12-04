@@ -44,16 +44,21 @@ class DataItemListingServiceTest {
     }
 
     @Test
-    void addItem_requiresPicturesBeforeDelegating() {
+    void zero_addItemRejectsEmptyPictureList() {
         assertThrows(IllegalArgumentException.class, () -> service.addItem(
                 new ItemListingDataDTO("Coat", "Warm", 20, List.of(), 2, List.of())));
+        verifyNoInteractions(itemListingDAO);
+    }
+
+    @Test
+    void interface_addItemRejectsNullPictureList() {
         assertThrows(IllegalArgumentException.class, () -> service.addItem(
                 new ItemListingDataDTO("Coat", "Warm", 20, null, 2, List.of())));
         verifyNoInteractions(itemListingDAO);
     }
 
     @Test
-    void addItemDelegatesListingWithPictures() {
+    void one_addItemDelegatesListingWithPicture() {
         ItemListingDataDTO listing = new ItemListingDataDTO(
                 "Coat", "Warm", 20, List.of(new ImageDataDTO("coat.png", "PNG", 1, 1, new byte[]{1})),
                 2, List.of("CLOTHING"));
@@ -65,19 +70,24 @@ class DataItemListingServiceTest {
     }
 
     @Test
-    void removeAndGetItemDelegateToDao() {
+    void one_getItemDelegatesToDao() {
         ItemListingResponseDTO expected = response(8);
         when(itemListingDAO.getItemById(8)).thenReturn(Optional.of(expected));
-        when(itemListingDAO.removeItemListing(8)).thenReturn(true);
 
         assertEquals(Optional.of(expected), service.getItemById(8));
-        assertTrue(service.removeItem(8));
         verify(itemListingDAO).getItemById(8);
+    }
+
+    @Test
+    void one_removeItemDelegatesToDao() {
+        when(itemListingDAO.removeItemListing(8)).thenReturn(true);
+
+        assertTrue(service.removeItem(8));
         verify(itemListingDAO).removeItemListing(8);
     }
 
     @Test
-    void searchDelegatesCriteriaAndPagingWhenSearchIsConfigured() {
+    void one_searchDelegatesCriteriaAndPagingWhenConfigured() {
         Pageable page = PageRequest.of(1, 10);
         List<ItemSummaryDataDTO> expected = List.of(
                 new ItemSummaryDataDTO(3, "Coat", "Warm", 20, LocalDate.of(2025, 1, 1), 2));
@@ -88,7 +98,7 @@ class DataItemListingServiceTest {
     }
 
     @Test
-    void searchReturnsEmptyWhenNoSearchIsConfigured() {
+    void zero_searchReturnsEmptyWhenNotConfigured() {
         DataItemListingService noSearch = new DataItemListingService(
                 itemListingDAO, itemSummaryDAO, Optional.empty());
 
@@ -96,26 +106,37 @@ class DataItemListingServiceTest {
     }
 
     @Test
-    void getFirstThumbnailsDeduplicatesIdsAndEnforcesSizeBounds() {
+    void many_getFirstThumbnailsDeduplicatesIds() {
         List<Integer> ids = List.of(3, 3, 5);
         List<ThumbnailDataDTO> expected = List.of(new ThumbnailDataDTO(3, ImageFileType.PNG, 1, 1, new byte[]{1}));
         when(itemSummaryDAO.getFirstThumbnails(List.of(3, 5))).thenReturn(expected);
 
         assertEquals(expected, service.getFirstThumbnails(ids));
         verify(itemSummaryDAO).getFirstThumbnails(List.of(3, 5));
+    }
 
+    @Test
+    void boundary_getFirstThumbnailsRejectsNullAndEmptyIds() {
         assertThrows(IllegalArgumentException.class, () -> service.getFirstThumbnails(null));
         assertThrows(IllegalArgumentException.class, () -> service.getFirstThumbnails(List.of()));
+    }
+
+    @Test
+    void boundary_getFirstThumbnailsRejectsMoreThanMaximumIds() {
         assertThrows(IllegalArgumentException.class, () -> service.getFirstThumbnails(
                 java.util.stream.IntStream.range(0, DataItemListingService.MAX_THUMBNAIL_IDS + 1)
                         .boxed().toList()));
     }
 
     @Test
-    void updateRejectsNegativePriceAndDelegatesValidUpdate() {
+    void boundary_updateRejectsNegativePrice() {
         UpdateItemListingDataDTO invalid = new UpdateItemListingDataDTO(8, "Coat", "Warm", -1, null, null);
         assertThrows(IllegalArgumentException.class, () -> service.updateItem(invalid));
+        verifyNoInteractions(itemListingDAO);
+    }
 
+    @Test
+    void one_updateDelegatesValidUpdate() {
         UpdateItemListingDataDTO valid = new UpdateItemListingDataDTO(8, "Coat", "Warm", 20, null, null);
         when(itemListingDAO.updateItemListing(valid)).thenReturn(true);
 
@@ -124,7 +145,7 @@ class DataItemListingServiceTest {
     }
 
     @Test
-    void removeReturnsDaoResult() {
+    void zero_removeReturnsDaoResultWhenListingIsMissing() {
         when(itemListingDAO.removeItemListing(99)).thenReturn(false);
 
         assertFalse(service.removeItem(99));

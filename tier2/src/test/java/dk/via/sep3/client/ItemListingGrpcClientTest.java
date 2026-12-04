@@ -135,7 +135,7 @@ class ItemListingGrpcClientTest {
 
         @Test
         @DisplayName("returns empty for non-existent item id")
-        void zero_idZero_returnsEmpty() {
+        void zero_noItem_returnsEmpty() {
             when(stub.withDeadlineAfter(anyLong(), any()))
                     .thenReturn(stub);
             when(stub.getItemListing(any(GetItemListingRequest.class)))
@@ -494,7 +494,7 @@ class ItemListingGrpcClientTest {
 
         @Test
         @DisplayName("removes item with id 0")
-        void zero_idZero_succeeds() {
+        void boundary_idZero_isForwarded() {
             when(stub.withDeadlineAfter(anyLong(), any()))
                     .thenReturn(stub);
             when(stub.removeItemListing(any(RemoveItemListingRequest.class)))
@@ -503,6 +503,7 @@ class ItemListingGrpcClientTest {
             boolean result = client.removeItem(0);
 
             assertTrue(result);
+            verify(stub).removeItemListing(argThat(request -> request.getItemId() == 0));
         }
 
         @Test
