@@ -19,7 +19,7 @@ public class ItemListing {
     @Column(name = "item_name", nullable = false)
     private String itemName;
 
-    @Column(name = "description", length = 2000)
+    @Column(name = "description", length = 500)
     private String description;
 
     @Column(name = "price", nullable = false)
