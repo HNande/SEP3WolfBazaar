@@ -89,16 +89,49 @@
     display: block;
 }
 
+.nav-scrollable {
+    display: none;
+}
+
+.navbar-toggler:checked ~ .nav-scrollable {
+    display: block;
+}
+
+.nav-scrollable > nav {
+    flex-shrink: 0;
+}
+
+.sidebar-ad {
+    flex-shrink: 0;
+    margin-top: auto;
+    padding: 1rem;
+}
+
+.sidebar-ad ::deep .sidebar-ad-image {
+    display: block;
+    width: 100%;
+    aspect-ratio: 220 / 241;
+    object-fit: contain;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+.sidebar-ad ::deep .sidebar-ad-image:hover {
+    box-shadow: 0 0 22px rgba(253, 224, 71, 0.7);
+    transform: translateY(-1px);
+}
+
 @media (min-width: 641px) {
     .navbar-toggler {
         display: none;
     }
 
-    .nav-scrollable {
-        /* Never collapse the sidebar for wide screens */
-        display: block;
+    .nav-scrollable,
+    .navbar-toggler:checked ~ .nav-scrollable {
+        display: flex;
+        flex-direction: column;
 
-        /* Allow sidebar to scroll for tall menus */
         height: calc(100vh - 3.5rem);
         overflow-y: auto;
     }

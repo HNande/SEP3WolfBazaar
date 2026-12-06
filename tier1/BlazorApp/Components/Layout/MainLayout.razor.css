@@ -128,7 +128,7 @@ main {
     transform: translateY(-1px);
 }
 
-.client-photo {
+.client-photo-container ::deep .client-photo {
     width: 400px !important;
     height: 50px !important;
     object-fit: contain !important;

@@ -10,7 +10,7 @@
     <main>
         <div class="top-row px-4">
             <div class="client-photo-container">
-                <img src="@_clientLogoUrl" alt="Advertising" class="client-photo" />
+                <AdImage Folder="strip" Class="client-photo" />
             </div>
 
             <div class="auth-box">
@@ -39,8 +39,6 @@
 </div>
 
 @code{
-
-    private string _clientLogoUrl = "/images/advertisement.png";
 
     private async Task LogoutAsync()
     {
