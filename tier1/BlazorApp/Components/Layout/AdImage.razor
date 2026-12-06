@@ -1,0 +1,124 @@
+﻿@implements IDisposable
+@inject IWebHostEnvironment Env
+@inject ILogger<AdImage> Logger
+
+@if (_images.Count > 0)
+{
+    <img src="@_images[_index]" alt="@Alt" class="@Class" />
+}
+
+@code {
+    [Parameter, EditorRequired] public string Folder { get; set; } = "";
+
+    [Parameter] public string Alt { get; set; } = "Advertising";
+
+    [Parameter] public string? Class { get; set; }
+
+    [Parameter] public int IntervalSeconds { get; set; } = 15;
+
+    private static readonly HashSet<string> Extensions =
+        new(StringComparer.OrdinalIgnoreCase) { ".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg" };
+
+    private readonly CancellationTokenSource _cts = new();
+    private List<string> _images = new();
+    private int _index;
+
+    protected override void OnInitialized()
+    {
+        _images = LoadImages();
+    }
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (firstRender && _images.Count > 1)
+        {
+            _ = RotateAsync(_cts.Token);
+        }
+    }
+
+    private async Task RotateAsync(CancellationToken token)
+    {
+        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(IntervalSeconds));
+
+        try
+        {
+            while (await timer.WaitForNextTickAsync(token))
+            {
+                ShowNextImage();
+                await InvokeAsync(StateHasChanged);
+            }
+        }
+        catch (OperationCanceledException)
+        {
+        }
+    }
+
+    private void ShowNextImage()
+    {
+        _index = (_index + 1) % _images.Count;
+    }
+
+    private List<string> LoadImages()
+    {
+        var fileNames = GetFileNamesFromWebRoot();
+
+        if (fileNames.Count == 0)
+        {
+            fileNames = GetFileNamesFromDisk();
+        }
+
+        if (fileNames.Count == 0)
+        {
+            Logger.LogWarning(
+                "No pictures found for the '{Folder}' ad. WebRootPath: '{WebRoot}', ContentRootPath: '{ContentRoot}', BaseDirectory: '{BaseDir}'",
+                Folder, Env.WebRootPath, Env.ContentRootPath, AppContext.BaseDirectory);
+        }
+
+        return fileNames
+            .Where(name => Extensions.Contains(Path.GetExtension(name)))
+            .OrderBy(name => name, StringComparer.OrdinalIgnoreCase)
+            .Select(name => $"/images/{Folder}/{Uri.EscapeDataString(name)}")
+            .ToList();
+    }
+
+    private List<string> GetFileNamesFromWebRoot()
+    {
+        var directory = Env.WebRootFileProvider.GetDirectoryContents($"images/{Folder}");
+
+        return directory.Exists
+            ? directory.Where(file => !file.IsDirectory).Select(file => file.Name).ToList()
+            : new List<string>();
+    }
+
+    private List<string> GetFileNamesFromDisk()
+    {
+        var relativePath = Path.Combine("wwwroot", "images", Folder);
+
+        var roots = new List<string> { Env.ContentRootPath };
+        var current = new DirectoryInfo(AppContext.BaseDirectory);
+        for (var i = 0; i < 5 && current != null; i++, current = current.Parent)
+        {
+            roots.Add(current.FullName);
+        }
+
+        foreach (var root in roots)
+        {
+            var path = Path.Combine(root, relativePath);
+            if (Directory.Exists(path))
+            {
+                return Directory.EnumerateFiles(path)
+                    .Select(file => Path.GetFileName(file))
+                    .OfType<string>()
+                    .ToList();
+            }
+        }
+
+        return new List<string>();
+    }
+
+    public void Dispose()
+    {
+        _cts.Cancel();
+        _cts.Dispose();
+    }
+}
