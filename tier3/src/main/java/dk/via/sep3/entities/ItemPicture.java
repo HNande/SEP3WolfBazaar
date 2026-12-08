@@ -8,10 +8,11 @@ public class ItemPicture {
 
   @Id
   @GeneratedValue(strategy = GenerationType.IDENTITY)
+  @Column(name = "\"pictureId\"")
   private int pictureId;
 
   @ManyToOne(fetch = FetchType.LAZY, optional = false)
-  @JoinColumn(name = "item_id", nullable = false)
+  @JoinColumn(name = "\"itemId\"", nullable = false)
   private ItemListing itemListing;
 
   @Column(nullable = false)

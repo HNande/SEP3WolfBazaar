@@ -1,6 +1,5 @@
 package dk.via.sep3.client;
 
-import com.google.protobuf.Empty;
 import dk.via.sep3.generated.*;
 import io.grpc.Status;
 import io.grpc.StatusRuntimeException;
@@ -26,9 +25,9 @@ public class MemberGrpcClient {
     }
     public Optional<MemberResponse> addMember(AddMemberRequest request) {
         try {
-            MemberResponse response = stub.withDeadlineAfter(TIMEOUT_SECONDS, TimeUnit.SECONDS).addMember(request);
+            MemberResponse response = stub.withDeadlineAfter(TIMEOUT_SECONDS, TimeUnit.SECONDS)
+                    .addMember(request);
             return Optional.of(response);
-
 
         } catch (StatusRuntimeException e) {
             if (e.getStatus().getCode() == Status.Code.ALREADY_EXISTS) {
@@ -63,5 +62,19 @@ public class MemberGrpcClient {
         }
         LOG.error("Could not {}. gRPC status: {}", action, status);
         return new UpstreamException("Could not " + action + ": " + status.getCode(), e);
+    }
+
+    public Optional<MemberResponse> getMember(int memberId) {
+        try {
+            MemberResponse response = stub.withDeadlineAfter(TIMEOUT_SECONDS, TimeUnit.SECONDS)
+                    .getMember(GetMemberRequest.newBuilder().setMemberId(memberId).build());
+            return Optional.of(response);
+
+        } catch (StatusRuntimeException e) {
+            if (e.getStatus().getCode() == Status.Code.NOT_FOUND) {
+                return Optional.empty();
+            }
+            throw translate(e, "get member");
+        }
     }
 }

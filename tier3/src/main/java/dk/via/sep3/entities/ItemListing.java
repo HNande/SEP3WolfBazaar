@@ -13,13 +13,13 @@ public class ItemListing {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "item_id")
+    @Column(name = "\"itemId\"")
     private int itemId;
 
     @Column(name = "item_name", nullable = false)
     private String itemName;
 
-    @Column(name = "description", length = 2000)
+    @Column(name = "description", length = 500)
     private String description;
 
     @Column(name = "price", nullable = false)
@@ -28,14 +28,15 @@ public class ItemListing {
     @Column(name = "list_date", nullable = false)
     private LocalDate listDate;
 
-    @Column(name="owner_id", nullable = false)
-    private int ownerId;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "\"ownerMemberId\"", referencedColumnName = "\"memberId\"", nullable = false)
+    private Member owner;
 
     @ManyToMany
     @JoinTable(
         name = "item_listing_category",
-        joinColumns = @JoinColumn(name = "item_id"),
-        inverseJoinColumns = @JoinColumn(name = "category_id"))
+        joinColumns = @JoinColumn(name = "\"itemId\""),
+        inverseJoinColumns = @JoinColumn(name = "\"categoryId\""))
     private Set<Category> categories = new HashSet<>();
 
     @OneToMany(mappedBy = "itemListing", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
@@ -45,11 +46,11 @@ public class ItemListing {
     public ItemListing() {
     }
 
-    public ItemListing(String itemName, String description, int price, int ownerId) {
+    public ItemListing(String itemName, String description, int price, Member owner) {
         this.itemName = itemName;
         this.description = description;
         this.price = price;
-        this.ownerId = ownerId;
+        this.owner = owner;
     }
 
     @PrePersist
@@ -90,12 +91,7 @@ public class ItemListing {
     public List<ItemPicture> getPictures() { return pictures; }
     public void setPictures(List<ItemPicture> pictures) { this.pictures = pictures; }
 
-    public int getOwnerId()
-    {
-        return ownerId;
-    }
-    public void setOwnerId(int ownerId)
-    {
-        this.ownerId = ownerId;
-    }
+    public Member getOwner() { return owner; }
+    public void setOwner(Member owner) { this.owner = owner; }
+    public int getOwnerId() { return owner.getMemberId(); }
 }

@@ -1,5 +1,6 @@
 package dk.via.sep3.dto;
 
+import dk.via.sep3.generated.Category;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 
@@ -21,6 +22,10 @@ public record ItemListingJsonDTO(
     @NotNull @Min(value = 0, message = "Price cannot be negative")
     int price,
 
+    @NotNull(message = "Categories are required")
+    @Valid List<Category> categories,
+
+    @NotEmpty(message = "At least one image is required")
     @Valid List<ImageJsonDTO> imageList,
 
     @NotNull

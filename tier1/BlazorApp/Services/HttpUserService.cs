@@ -81,4 +81,17 @@ public class HttpUserService : IUserService
 
         return $"Request failed (HTTP {(int)response.StatusCode} {response.ReasonPhrase})";
     }
+    
+    public async Task<UserDto?> GetUserByIdAsync(int id)
+    {
+        var response = await _http.GetAsync($"api/member/{id}");
+
+        if (response.StatusCode == HttpStatusCode.NotFound)
+            return null;
+        if (!response.IsSuccessStatusCode)
+            throw new Exception(await ReadErrorAsync(response));
+
+        return await response.Content.ReadFromJsonAsync<UserDto>()
+               ?? throw new InvalidOperationException("Failed to deserialize user response.");
+    }
 }

@@ -5,6 +5,7 @@ import dk.via.sep3.dto.*;
 import dk.via.sep3.entities.ItemListing;
 import dk.via.sep3.generated.*;
 import dk.via.sep3.entities.ItemPicture;
+import dk.via.sep3.util.ListingCategories;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -21,15 +22,29 @@ public class ItemListingDataMapper {
   private static final Logger LOG = LoggerFactory.getLogger(ItemListingDataMapper.class);
 
   public static ItemListingDataDTO toDomainDTO(AddItemListingRequest request) {
-    List<ImageDataDTO> images = request.getImagesList().stream()
-        .map(ItemListingDataMapper::toImageDTO)
-        .toList();
     return new ItemListingDataDTO(
-        request.getItemName(),
-        request.getDescription(),
-        request.getPrice(),
-        new AlbumDataDTO(request.getItemName() + " Album", images),
-            request.getOwnerId());
+            request.getItemName(),
+            request.getDescription(),
+            request.getPrice(),
+            toImageDTOs(request.getImagesList()),
+            request.getOwnerId(),
+            ListingCategories.names(request.getCategoriesList()));
+  }
+
+  public static UpdateItemListingDataDTO toUpdateDTO(UpdateItemListingRequest request) {
+    return new UpdateItemListingDataDTO(
+            request.getItemId(),
+            request.getItemName(),
+            request.getDescription(),
+            request.getPrice(),
+            toImageDTOs(request.getImagesList()),
+            ListingCategories.names(request.getCategoriesList()));
+  }
+
+  private static List<ImageDataDTO> toImageDTOs(List<Image> images) {
+    return images.stream()
+            .map(ItemListingDataMapper::toImageDTO)
+            .toList();
   }
 
   public static ItemListingResponseDTO toResponseDTO(ItemListing itemListing) {
@@ -49,22 +64,14 @@ public class ItemListingDataMapper {
   }
 
   private static List<dk.via.sep3.generated.Category> toCategoryDTOs(
-      Set<dk.via.sep3.entities.Category> categories) {
+          Set<dk.via.sep3.entities.Category> categories) {
     return categories.stream()
-        .map(c -> toProtoCategory(c.getName()))
-        .filter(c -> c != dk.via.sep3.generated.Category.CATEGORY_UNSPECIFIED)
-        .toList();
+            .map(category -> ListingCategories.fromStoredName(category.getName()))
+            .filter(category -> category != dk.via.sep3.generated.Category.UNSPECIFIED)
+            .distinct()
+            .sorted()
+            .toList();
   }
-
-  private static dk.via.sep3.generated.Category toProtoCategory(String name) {
-    try {
-      return dk.via.sep3.generated.Category.valueOf(
-          "CATEGORY_" + name.trim().toUpperCase(Locale.ROOT));
-    } catch (IllegalArgumentException e) {
-      return dk.via.sep3.generated.Category.CATEGORY_UNSPECIFIED;
-    }
-  }
-
 
   public static List<ImageDataDTO> toDTO(List<ItemPicture> pictures) {
     if (pictures == null) {
@@ -107,6 +114,9 @@ public class ItemListingDataMapper {
         .setDescription(orEmpty(dto.description()))
         .setPrice(dto.price())
         .addAllCategories(dto.categoryList())
+        .addAllImages(dto.imageList().stream()
+            .map(ItemListingDataMapper::toProto)
+            .toList())
         .setOwnerId(dto.ownerId())
         .setDate(dk.via.sep3.generated.Date.newBuilder()
             .setYear(dto.year())
@@ -147,6 +157,11 @@ public class ItemListingDataMapper {
             .setDescription(orEmpty(dto.description()))
             .setPrice(dto.price())
             .setOwnerId(dto.ownerId())
+            .setDate(dk.via.sep3.generated.Date.newBuilder()
+                    .setYear(dto.listDate().getYear())
+                    .setMonth(dto.listDate().getMonthValue())
+                    .setDay(dto.listDate().getDayOfMonth())
+                    .build())
             .build();
   }
 
@@ -161,19 +176,19 @@ public class ItemListingDataMapper {
   }
 
   private static ImageFileType toProtoFileType(String name) {
-    if (name == null) return ImageFileType.IMAGE_FILE_TYPE_PNG;
+    if (name == null) return ImageFileType.PNG;
     return switch (name.toUpperCase()) {
-      case "JPG" -> ImageFileType.IMAGE_FILE_TYPE_JPG;
-      case "JPEG" -> ImageFileType.IMAGE_FILE_TYPE_JPEG;
-      case "PNG" -> ImageFileType.IMAGE_FILE_TYPE_PNG;
-      default -> ImageFileType.IMAGE_FILE_TYPE_UNSPECIFIED;
+      case "JPG" -> ImageFileType.JPG;
+      case "JPEG" -> ImageFileType.JPEG;
+      case "PNG" -> ImageFileType.PNG;
+      default -> ImageFileType.PNG;
     };
   }
 
   private static String fromProtoFileType(ImageFileType type) {
     return switch (type) {
-      case IMAGE_FILE_TYPE_JPG -> "JPG";
-      case IMAGE_FILE_TYPE_JPEG -> "JPEG";
+      case JPG -> "JPG";
+      case JPEG -> "JPEG";
       default -> "PNG";
     };
   }
